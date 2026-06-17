@@ -153,15 +153,6 @@ using this command."
   ;; Enable use-package :ensure support for Elpaca.
   (elpaca-use-package-mode))
 
-(use-package benchmark-init :ensure t
-  ;; :disabled
-  :config
-  ;; To disable collection of benchmark data after init is done.
-  (add-hook 'after-init-hook 'benchmark-init/deactivate)
-  ;; (add-hook 'elpaca-after-init-hook 'benchmark-init/deactivate)
-
-  )
-
 
 ;;When installing a package used in the init file itself,
 ;;e.g. a package which adds a use-package key word,
@@ -174,6 +165,16 @@ using this command."
 ;;Turns off elpaca-use-package-mode current declaration
 ;;Note this will cause evaluate the declaration immediately. It is not deferred.
 ;;Useful for configuring built-in emacs features.
+
+(use-package compat :ensure t)
+
+(use-package benchmark-init :ensure t
+  ;; :disabled
+  :config
+  ;; To disable collection of benchmark data after init is done.
+  (add-hook 'after-init-hook 'benchmark-init/deactivate)
+  ;; (add-hook 'elpaca-after-init-hook 'benchmark-init/deactivate)
+  )
 
 ;; ;; ;; emacs-builtins
 (use-package emacs
@@ -329,6 +330,16 @@ using this command."
 	  (add-to-list 'default-frame-alist
 		       '(font . "Iosevka Nerd Font Mono-14"))))
 
+  (when (eq system-type 'windows-nt)
+    (setq scroll-step 1)
+    (setq scroll-conservatively 101)
+    (setq scroll-margin 0)
+    (pixel-scroll-precision-mode 1)
+    )
+
+  (unless (eq system-type 'windows-nt)
+    (xterm-mouse-mode 1))
+
 
   :hook (
 	 (after-save . executable-make-buffer-file-executable-if-script-p)
@@ -416,15 +427,17 @@ using this command."
 (use-package electric
   :demand t
   :ensure nil
+  ;; :custom
+  ;; (electric-pair-preserve-balance nil)
   :init
   (electric-pair-mode +1) ;; automatically insert closing parens
-  (setq electric-pair-preserve-balance nil)) ;; more annoying than useful
-
+  ) ;; more annoying than useful
 
 
 (use-package timeclock :ensure nil
   :init
-  (setq timeclock-mode-line-display t))
+  (setq timeclock-mode-line-display t)
+  )
 
 (use-package diminish :ensure t)
 
@@ -682,7 +695,7 @@ using this command."
   (add-to-list 'dabbrev-ignored-buffer-modes 'tags-table-mode))
 
 (use-package recentf :ensure nil
-  :hook (elpaca-after-init . recentf-mode)
+  :hook (after-init . recentf-mode)
   :bind ("C-x C-r" . recentf-open)
   :custom
   (recentf-max-saved-items 100)
@@ -944,6 +957,7 @@ using this command."
 
   (add-to-list 'apheleia-formatters '(sqlfluff "sqlfluff" "format" "--dialect" "postgres" "-"))
   (add-to-list 'apheleia-mode-alist '(sql-mode . sqlfluff))
+  (add-to-list 'apheleia-mode-alist '(vue-ts-mode . oxfmt))
   )
 
 (use-package sql-indent :ensure t
@@ -989,9 +1003,9 @@ using this command."
 (use-package which-key
   :defer nil
   :diminish which-key-mode
-  :hook (elpaca-after-init . which-key-mode)
-  ;; :config
-  ;; (which-key-mode +1)
+  ;; :hook (elpaca-after-init . which-key-mode)
+  :config
+  (which-key-mode +1)
   )
 
 ;; LaTeX
@@ -1474,12 +1488,70 @@ using this command."
 			     )))
 
 (use-package eglot-booster
+  :disabled
   :unless (eq system-type 'windows-nt)
   :ensure (:host github
 		 :repo "jdtsmith/eglot-booster")
   :config
   (setq eglot-booster-mode t)
   (setq eglot-booster-io-only t))
+
+
+;;; web-mode
+(use-package web-mode
+  :ensure t
+  :mode
+  (("\\.phtml\\'" . web-mode)
+   ("\\.php\\'" . web-mode)
+   ("\\.tpl\\'" . web-mode)
+   ("\\.[agj]sp\\'" . web-mode)
+   ("\\.as[cp]x\\'" . web-mode)
+   ("\\.erb\\'" . web-mode)
+   ("\\.mustache\\'" . web-mode)
+   ("\\.djhtml\\'" . web-mode)))
+
+;;; vuejs
+
+;; https://github.com/Gavinok/emacs.d/blob/main/init.el#L1559-L1611
+;; https://www.reddit.com/r/emacs/comments/1plur72/anyone_has_a_vue3_compatible_config/
+(use-package vue-ts-mode
+  :ensure (:host github :repo "theschmocker/vue-ts-mode" :main "vue-ts-mode.el")
+  :mode "\\.vue\\'"
+  :hook ((vue-ts-mode . sgml-electric-tag-pair-mode)
+         ;; (vue-ts-mode . mason-setup-paths)
+         (vue-ts-mode . eglot-ensure)
+	 )
+  :bind (:map vue-ts-mode-map
+              ("C-c C-t" . vue-ts-mode-element-transpose)
+              ("C-c C-w" . vue-ts-mode-attributes-toggle-wrap)
+              ("C-c C-o" . vue-ts-mode-element-match)
+              ("C-c C-f" . sgml-skip-tag-forward)
+              ("C-c C-n" . sgml-skip-tag-forward)
+              ("C-c C-b" . sgml-skip-tag-backward)
+              ("C-c C-p" . sgml-skip-tag-backward)
+              :repeat-map sgml-skip-tag
+              ("f"   .  sgml-skip-tag-forward)
+              ("C-f" .  sgml-skip-tag-forward)
+              ("b"   .  sgml-skip-tag-backward)
+              ("C-b" .  sgml-skip-tag-backward))
+  :init
+  (with-eval-after-load 'treesit
+    (push '(vue "https://github.com/ikatyang/tree-sitter-vue")
+          treesit-language-source-alist))
+  :config
+  (setopt vue-ts-mode-indent-offset 2)
+  (setq-default vue-ts-mode-indent-offset 2)
+  )
+
+(use-package eglot-typescript-preset
+  :unless (eq system-type 'windows-nt)
+  ;; (can just do ;ensure t since it is in MELPA)
+  :ensure (:host github :repo "mwolson/eglot-typescript-preset" :main "eglot-typescript-preset.el")
+  :custom
+  (eglot-typescript-preset-vue-rass-tools
+   '(vue-language-server typescript-language-server eslint oxlint tailwindcss-language-server))
+  )
+
 
 (use-package pg :ensure t)
 
@@ -1732,7 +1804,7 @@ using this command."
 	 ("C-c g" . magit-dispatch)
 	 ("C-c f" . magit-file-dispatch)
 	 :map project-prefix-map
-	 ("g" . magit-project-status))
+	 ("A-g" . magit-project-status))
   )
 
 
@@ -1906,62 +1978,63 @@ using this command."
   (setq tramp-ssh-controlmaster-options nil)
   )
 
-;; wrapper around terminal
-(use-package mistty
-  :ensure t
-  :bind (("C-c t" . mistty) ;; snippet
-	 ("C-x p t" . mistty-in-project)
-
-	 ;; bind here the shortcuts you'd like the
-	 ;; shell to handle instead of Emacs.
-	 :map mistty-prompt-map
-
-	 ;; fish: directory history
-	 ("M-<up>" . mistty-send-key)
-	 ("M-<down>" . mistty-send-key)
-	 ("M-<left>" . mistty-send-key)
-	 ("M-<right>" . mistty-send-key))
-  )
-
 ;; declare linux specific packages here
 
-(use-package vterm
+;; (use-package vterm
+;;   :unless (eq system-type 'windows-nt)
+;;   :ensure (vterm :post-build
+;; 		 (progn
+;; 		   (setq vterm-always-compile-module t)
+;; 		   (require 'vterm)
+;; 		   ;;print compilation info for elpaca
+;; 		   (with-current-buffer (get-buffer-create vterm-install-buffer-name)
+;; 		     (goto-char (point-min))
+;; 		     (while (not (eobp))
+;; 		       (message "%S"
+;; 				(buffer-substring (line-beginning-position)
+;; 						  (line-end-position)))
+;; 		       (forward-line)))
+;; 		   (when-let* ((so (expand-file-name "./vterm-module.so"))
+;; 			       ((file-exists-p so)))
+;; 		     (make-symbolic-link
+;; 		      so (expand-file-name (file-name-nondirectory so)
+;; 					   "../../builds/vterm")
+;; 		      'ok-if-already-exists))))
+;;   :commands (vterm vterm-other-window)
+;;   :hook (vterm-mode .  (lambda () (display-line-numbers-mode -1)))
+;;   ;; :general
+;;   ;; (+general-global-application
+;;   ;;  "t" '(:ignore t :which-key "terminal")
+;;   ;;  "tt" 'vterm-other-window
+;;   ;;  "t." 'vterm)
+;;   ;; :config
+;;   ;; (evil-set-initial-state 'vterm-mode 'emacs)
+;;   )
+
+;; (use-package vterm-toggle :ensure t
+;;   :unless (eq system-type 'windows-nt)
+;;   :commands (vterm-toggle vterm-toggle-cd)
+;;   :bind (("<f2>" . vterm-toggle) ("C-<f2>" . vterm-toggle-cd))
+;;   :bind (:map vterm-mode-map ("s-n" . vterm-toggle-forward) ("s-p" . vterm-toggle-backward) ))
+
+(use-package ghostel
   :unless (eq system-type 'windows-nt)
-  :ensure (vterm :post-build
-		 (progn
-		   (setq vterm-always-compile-module t)
-		   (require 'vterm)
-		   ;;print compilation info for elpaca
-		   (with-current-buffer (get-buffer-create vterm-install-buffer-name)
-		     (goto-char (point-min))
-		     (while (not (eobp))
-		       (message "%S"
-				(buffer-substring (line-beginning-position)
-						  (line-end-position)))
-		       (forward-line)))
-		   (when-let* ((so (expand-file-name "./vterm-module.so"))
-			       ((file-exists-p so)))
-		     (make-symbolic-link
-		      so (expand-file-name (file-name-nondirectory so)
-					   "../../builds/vterm")
-		      'ok-if-already-exists))))
-  :commands (vterm vterm-other-window)
-  :hook (vterm-mode .  (lambda () (display-line-numbers-mode -1)))
-  ;; :general
-  ;; (+general-global-application
-  ;;  "t" '(:ignore t :which-key "terminal")
-  ;;  "tt" 'vterm-other-window
-  ;;  "t." 'vterm)
-  ;; :config
-  ;; (evil-set-initial-state 'vterm-mode 'emacs)
+  :ensure t
+  :config
+  (setq ghostel-module-auto-install 'ask)
+  (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t)
+  :bind (("C-c t" . ghostel)
+	 :map project-prefix-map
+	 ("t" . ghostel-project)
+	 ))
+
+(use-package ghostel-compile
+  :after ghostel
+  :ensure nil
+  :disabled
+  ;; :hook (elpaca-after-init . ghostel-compile-global-mode)
+  ;; :bind ("C-c c" . ghostel-compile)
   )
-
-(use-package vterm-toggle :ensure t
-  :unless (eq system-type 'windows-nt)
-  :commands (vterm-toggle vterm-toggle-cd)
-  :bind (("<f2>" . vterm-toggle) ("C-<f2>" . vterm-toggle-cd))
-  :bind (:map vterm-mode-map ("s-n" . vterm-toggle-forward) ("s-p" . vterm-toggle-backward) ))
-
 
 ;; indent-bars, since it has (optional) treesitter support
 (use-package indent-bars :ensure t
@@ -2023,7 +2096,8 @@ using this command."
 	       (toml . ("https://github.com/tree-sitter/tree-sitter-toml" "v0.5.1"))
 	       (tsx . ("https://github.com/tree-sitter/tree-sitter-typescript" "v0.20.3" "tsx/src"))
 	       (typescript . ("https://github.com/tree-sitter/tree-sitter-typescript" "v0.20.3" "typescript/src"))
-	       (yaml . ("https://github.com/ikatyang/tree-sitter-yaml" "v0.5.0"))))
+	       (yaml . ("https://github.com/ikatyang/tree-sitter-yaml" "v0.5.0"))
+	       (vue . ("https://github.com/ikatyang/tree-sitter-vue"))))
       (add-to-list 'treesit-language-source-alist grammar)
       ;; Only install `grammar' if we don't already have it
       ;; installed. However, if you want to *update* a grammar then
@@ -2276,66 +2350,29 @@ using this command."
 
   )
 
-;;; EMACS-SOLO-CLIPBOARD
-;;
-;;  Allows proper copy/pasting on terminals
-;;  https://www.rahuljuliato.com/posts/emacs-clipboard-terminal
-(use-package emacs-solo-clipboard
-  ;; :unless (display-graphic-p)
-  :disabled
-  :ensure nil
-  :no-require t
-  :defer t
-  :init
-  (cond
-   ;; macOS: use pbcopy/pbpaste
-   ((eq system-type 'darwin)
-    (setq interprogram-cut-function
-	  (lambda (text &optional _)
-	    (let ((process-connection-type nil))
-	      (let ((proc (start-process "pbcopy" "*Messages*" "pbcopy")))
-		(process-send-string proc text)
-		(process-send-eof proc)))))
-    (setq interprogram-paste-function
-	  (lambda ()
-	    (shell-command-to-string "pbpaste"))))
+(use-package ultra-scroll
+  :unless (eq system-type 'windows-nt)
+  :ensure t
+  :config
+  (ultra-scroll-mode 1)
+  )
 
-   ;; WSL (Windows Subsystem for Linux): Use clip.exe for copy and powershell.exe for paste
-   ((and (eq system-type 'gnu/linux)
-	 (getenv "WSLENV"))
-    (setq interprogram-cut-function
-	  (lambda (text &optional _)
-	    (let ((process-connection-type nil))
-	      (let ((proc (start-process "clip.exe" "*Messages*" "clip.exe")))
-		(process-send-string proc text)
-		(process-send-eof proc)))))
-    (setq interprogram-paste-function
-	  (lambda ()
-	    (string-trim (shell-command-to-string "powershell.exe -command Get-Clipboard")))))
 
-   ;; Linux with wl-copy/wl-paste (Wayland)
-   ((and (eq system-type 'gnu/linux) (executable-find "wl-copy"))
-    (setq interprogram-cut-function
-	  (lambda (text &optional _)
-	    (let ((process-connection-type nil))
-	      (let ((proc (start-process "wl-copy" "*Messages*" "wl-copy")))
-		(process-send-string proc text)
-		(process-send-eof proc)))))
-    (setq interprogram-paste-function
-	  (lambda ()
-	    (shell-command-to-string "wl-paste -n"))))
 
-   ;; Linux with xclip (X11)
-   ((and (eq system-type 'gnu/linux) (executable-find "xclip"))
-    (setq interprogram-cut-function
-	  cn	  (lambda (text &optional _)
-		    (let ((process-connection-type nil))
-		      (let ((proc (start-process "xclip" "*Messages*" "xclip" "-selection" "clipboard")))
-			(process-send-string proc text)
-			(process-send-eof proc)))))
-    (setq interprogram-paste-function
-	  (lambda ()
-	    (shell-command-to-string "xclip -selection clipboard -o"))))))
 
 ;;; init.el ends here.
 (provide 'init)
+(custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(package-vc-selected-packages
+   '((vue-ts-mode :vc-backend Git :url
+		  "https://github.com/theschmocker/vue-ts-mode"))))
+(custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ )

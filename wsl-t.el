@@ -39,7 +39,7 @@
 (add-hook 'server-after-make-frame-hook 'my/server-set-font)
 
 (defun contextual-menubar (&optional frame)
- "Display the menubar in FRAME (default: selected frame) if on a
+  "Display the menubar in FRAME (default: selected frame) if on a
     graphical display, but hide it if in terminal."
   (interactive)
   (set-frame-parameter frame 'menu-bar-lines
@@ -47,13 +47,14 @@
                            1 0))
 
   (setq xterm-extra-capabilities '(getSelection setSelection modifyOtherKeys))
-  (unless (display-graphic-p)
+  (when (window-system nil)
     (xterm-mouse-mode 1))
   )
 (unless (string-match-p "LUCID" system-configuration-features)
   (add-hook 'after-make-frame-functions #'contextual-menubar)
   )
-;; 
+;;
+
 
 (provide 'wsl-t)
 ;;; wsl-t.el ends here
