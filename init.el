@@ -931,8 +931,7 @@ using this command."
 
 
 ;; autoformat
-(use-package format-all :disabled
-  :ensure t
+(use-package format-all :ensure t 
   :commands format-all-mode
   :hook (prog-mode . format-all-mode)
   :bind ("M-F" . format-all-buffer)
@@ -946,6 +945,7 @@ using this command."
   :hook (python-base-mode . (lambda () (setq format-all-show-errors 'error))))
 
 (use-package apheleia :ensure t
+  :disabled
   :config
   ;; according to README, already lazy-loaded
   (apheleia-global-mode +1)
@@ -957,7 +957,7 @@ using this command."
 
   (add-to-list 'apheleia-formatters '(sqlfluff "sqlfluff" "format" "--dialect" "postgres" "-"))
   (add-to-list 'apheleia-mode-alist '(sql-mode . sqlfluff))
-  (add-to-list 'apheleia-mode-alist '(vue-ts-mode . oxfmt))
+  (add-to-list 'apheleia-mode-alist '(vue-ts-mode . eslint))
   )
 
 (use-package sql-indent :ensure t
@@ -1549,7 +1549,8 @@ using this command."
   :ensure (:host github :repo "mwolson/eglot-typescript-preset" :main "eglot-typescript-preset.el")
   :custom
   (eglot-typescript-preset-vue-rass-tools
-   '(vue-language-server typescript-language-server eslint oxlint tailwindcss-language-server))
+   '(vue-language-server typescript-language-server eslint tailwindcss-language-server))
+  ;; oxlint
   )
 
 
