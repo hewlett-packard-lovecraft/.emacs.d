@@ -695,7 +695,10 @@ using this command."
   (add-to-list 'dabbrev-ignored-buffer-modes 'tags-table-mode))
 
 (use-package recentf :ensure nil
-  :hook (after-init . recentf-mode)
+  :defer t
+  ;; :hook (emacs-startup . (lambda ()
+  :hook (elpaca-after-init . (lambda ()
+                           (run-with-idle-timer 1 nil #'recentf-mode 1)))
   :bind ("C-x C-r" . recentf-open)
   :custom
   (recentf-max-saved-items 100)
@@ -1693,6 +1696,7 @@ using this command."
   )
 
 (use-package nerd-icons-corfu :ensure t
+  :disabled
   :after nerd-icons
   :config
   (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter)
@@ -1716,15 +1720,18 @@ using this command."
 
 (use-package nerd-icons-completion :ensure t
   :after marginalia
+  :disabled
   :config
   (nerd-icons-completion-mode)
   (add-hook 'marginalia-mode-hook #'nerd-icons-completion-marginalia-setup))
 
 (use-package nerd-icons-dired :ensure t
+  :disabled
   :hook
   (dired-mode . nerd-icons-dired-mode))
 
 (use-package nerd-icons-mode-line
+  :disabled
   :ensure  (:host github :repo "grolongo/nerd-icons-mode-line")
   :custom
   (nerd-icons-mode-line-v-adjust 0.1) ; default value
@@ -1732,6 +1739,7 @@ using this command."
   :config (nerd-icons-mode-line-global-mode t))
 
 (use-package nerd-icons-ibuffer
+  :disabled
   :ensure t
   :hook (ibuffer-mode . nerd-icons-ibuffer-mode))
 
