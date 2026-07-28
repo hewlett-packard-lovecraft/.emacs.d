@@ -140,11 +140,13 @@ using this command."
 ;;	  (lambda () (load org-custom-file 'noerror)))
 
 ;; load wsl, terminal file unless on Windows
-(setq wsl-t-custom-file (expand-file-name "wsl-t.el" user-emacs-directory))
-(add-hook 'elpaca-after-init-hook (lambda () (load wsl-t-custom-file 'noerror)))
+;;
 
-(setq customs-file (expand-file-name "customs.el" user-emacs-directory))
-;; (add-hook 'elpaca-after-init-hook (lambda () (load customs-file 'noerror)))
+(unless (eq system-type 'windows-nt)
+  (setq wsl-t-custom-file (expand-file-name "wsl-t.el" user-emacs-directory))
+  (add-hook 'elpaca-after-init-hook (lambda () (load wsl-t-custom-file 'noerror)))
+  (setq customs-file (expand-file-name "customs.el" user-emacs-directory))
+  (add-hook 'elpaca-after-init-hook (lambda () (load customs-file 'noerror))))
 
 
 ;; ;; use-package
@@ -696,8 +698,8 @@ using this command."
 
 (use-package recentf :ensure nil
   :defer t
-  ;; :hook (emacs-startup . (lambda ()
-  :hook (elpaca-after-init . (lambda ()
+  :hook (emacs-startup . (lambda ()
+  ;; :hook (elpaca-after-init . (lambda ()
                            (run-with-idle-timer 1 nil #'recentf-mode 1)))
   :bind ("C-x C-r" . recentf-open)
   :custom
