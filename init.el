@@ -274,15 +274,6 @@ using this command."
   (show-paren-mode t)
   (put 'suspend-frame 'disabled t) ;; disable confusing suspend in GUI mode)
 
-  (use-package tab-bar
-    :config
-    (setq tab-bar-show 1)                      ;; hide bar if <= 1 tabs open
-    (setq tab-bar-close-button-show nil)       ;; hide tab close / X button
-    ;; (setq tab-bar-new-tab-choice "*dashboard*");; buffer to show in new tabs
-    (setq tab-bar-tab-hints t)                 ;; show tab numbers
-    (setq tab-bar-format '(tab-bar-format-tabs tab-bar-separator)))
-
-
   ;; server stuff here
   (setq select-enable-clipboard t)
   (setq select-enable-primary t)
@@ -605,12 +596,59 @@ using this command."
   )
 
 
+(use-package tab-bar
+  :ensure nil
+  :custom
+  (tab-bar-show 1)                      ;; hide bar if <= 1 tabs open
+  (tab-bar-close-button-show nil)       ;; hide tab close / X button
+  (tab-bar-new-tab-choice "*scratch*");; buffer to show in new tabs
+  (tab-bar-tab-hints t)                 ;; show tab numbers
+  (tab-bar-format '(tab-bar-format-tabs tab-bar-separator))
+  (tab-bar-height 30)
+  (tab-bar-select-tab-modifiers '(meta)) ;; Alt + 1-9 to switch tabs
+  ;; :custom-face
+  ;; (tab-bar ((t (:font "Iosevka NF" :height 100))))
+  )
+
+;; (use-package tab-bar
+;;   :ensure nil
+;;   :custom
+;;   (tab-bar-show 1)
+;;   (tab-bar-height 30)
+;;   (tab-bar-select-tab-modifiers '(meta)) ;; Alt + 1-9 to switch tabs
+;;   (tab-bar-tab-hints t)
+;;   (tab-bar-new-tab-choice "*scratch*")
+;;   :custom-face
+;;   (tab-bar ((t (:font "JetBrainsMono Nerd Font" :height 100)))))
+
 (use-package project-x
   :ensure (:host github :repo "karthink/project-x")
+  ;; :ensure t
+  :after project
+  :custom
+  (project-x-local-identifier '(".project"))
+  (project-x-auto-save-delay 5)
+  (project-x-save-extra-buffers t)
   :config
-  (setq project-x-local-identifier '(".project"))
-  (setq project-x-save-interval 600)    ;Save project state every 10 min
-  (project-x-mode 1))
+  (setq project-prompter #'project-x--project-prompt)
+  (project-x-mode 1)
+  (project-x-tabs-mode 1))
+
+;; Basic Cheat Sheet for project-x
+;; Since your project workflow and tabs are now unified under C-x p, here are the main keys you gain:
+;;     C-x p p: Switch project (automatically creates or switches to the tab and restores window state)
+;;     C-x p w: Save current window layout manually to the project
+;;     C-x p J: Reload the last saved window layout for the current project
+;;     C-x p r: Rename current session (automatically renames the active tab to match)
+;;     C-x p l s: Save current layout as a named sub-layout (e.g. "debugging" or "review")
+;;     C-x p l l: Switch between saved sub-layouts for the current project
+
+;; (use-package project-x :ensure t
+;;   ;; :ensure (:host github :repo "karthink/project-x")
+;;   :config
+;;   (setq project-x-local-identifier '(".project"))
+;;   (setq project-x-save-interval 600)    ;Save project state every 10 min
+;;   (project-x-mode 1))
 
 ;; Corfu for auto-completion
 (use-package corfu
@@ -1136,6 +1174,14 @@ using this command."
 	      ("C-c D" . (lambda () (interactive (cdlatex-dollar t)))))
 
   ;; "*b" (lambda () (interactive)
+  )
+
+;; scratch
+
+(use-package persistent-scratch :ensure t
+  :hook (elpaca-after-init . persistent-scratch-setup-default)
+  ;; :config
+  ;; (persistent-scratch-setup-default)
   )
 
 ;; Org Mode
