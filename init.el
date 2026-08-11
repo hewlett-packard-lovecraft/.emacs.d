@@ -114,13 +114,15 @@ using this command."
 
   (setq ;; shell stuff here
    w32-allow-system-shell t ; enables cmd.exe as shell
-   explicit-shell-file-name "C:/msys64/usr/bin/bash.exe"
+   ;; explicit-shell-file-name "C:/msys64/usr/bin/bash.exe"
+   explicit-shell-file-name "C:\\Program Files\\Git\\bin\\bash.exe"
    shell-file-name explicit-shell-file-name)
 
   (setenv "SHELL" explicit-shell-file-name)
 
-  (add-to-list 'exec-path "C:/msys64/ucrt64/bin")
-  (add-to-list 'exec-path "C:/msys64/usr/bin")
+  (add-to-list 'exec-path "C:\\Program Files\\Git\\usr\\bin\\")
+  ;; (add-to-list 'exec-path "C:/msys64/ucrt64/bin")
+  ;; (add-to-list 'exec-path "C:/msys64/usr/bin")
 
 
   (setq save-interprogram-paste-before-kill 1 ; stop killing my clipboard, plz
@@ -172,6 +174,7 @@ using this command."
 
 (use-package benchmark-init :ensure t
   ;; :disabled
+  ;; :hook (elpaca-after-init-hook . benchmark-init/deactivate)
   :config
   ;; To disable collection of benchmark data after init is done.
   (add-hook 'after-init-hook 'benchmark-init/deactivate)
@@ -341,6 +344,9 @@ using this command."
 	 (text-mode . context-menu-mode)
 	 ((conf-mode prog-mode) . display-line-numbers-mode)
 	 ((conf-mode prog-mode) . hl-line-mode)))
+
+
+
 
 (use-package windmove
   :ensure nil
@@ -582,46 +588,40 @@ using this command."
   :diminish super-save-mode)
 
 (use-package project :ensure nil
-  :config
-  ;; (setq project-mode-line t)
-  (setq vc-handled-backends '(Git))
-  (setq project-vc-extra-root-markers '(".project" "go.mod"))
+  :preface
   (defun my-vc-off-if-remote ()
     (if (file-remote-p (buffer-file-name))
 	(setq-local vc-handled-backends nil)))
-  (add-hook 'find-file-hook 'my-vc-off-if-remote)
+  :custom
+  ;; (project-mode-line t)
+  (vc-handled-backends '(Git))
+  (project-vc-extra-root-markers '(".project" "go.mod"))
+
+  :hook (find-file . my-vc-off-if-remote)
   ;; :general
   ;; ;; assign built-in project.el bindings a new prefix
   ;; (my/leader-keys "p" '(:keymap project-prefix-map :wk "project"))
   )
 
 
-(use-package tab-bar
-  :ensure nil
+
+(use-package tab-bar :ensure nil
+  :unless (eq system-type 'windows-nt)
   :custom
   (tab-bar-show 1)                      ;; hide bar if <= 1 tabs open
   (tab-bar-close-button-show nil)       ;; hide tab close / X button
   (tab-bar-new-tab-choice "*scratch*");; buffer to show in new tabs
   (tab-bar-tab-hints t)                 ;; show tab numbers
   (tab-bar-format '(tab-bar-format-tabs tab-bar-separator))
-  (tab-bar-height 30)
   (tab-bar-select-tab-modifiers '(meta)) ;; Alt + 1-9 to switch tabs
-  ;; :custom-face
-  ;; (tab-bar ((t (:font "Iosevka NF" :height 100))))
+  (tab-bar-height 30)
+  :custom-face
+  (tab-bar ((t (:font "Iosevka NF" :height 100))))
   )
 
-;; (use-package tab-bar
-;;   :ensure nil
-;;   :custom
-;;   (tab-bar-show 1)
-;;   (tab-bar-height 30)
-;;   (tab-bar-select-tab-modifiers '(meta)) ;; Alt + 1-9 to switch tabs
-;;   (tab-bar-tab-hints t)
-;;   (tab-bar-new-tab-choice "*scratch*")
-;;   :custom-face
-;;   (tab-bar ((t (:font "JetBrainsMono Nerd Font" :height 100)))))
 
 (use-package project-x
+  :unless (eq system-type 'windows-nt)
   :ensure (:host github :repo "karthink/project-x")
   ;; :ensure t
   :after project
@@ -632,7 +632,9 @@ using this command."
   :config
   (setq project-prompter #'project-x--project-prompt)
   (project-x-mode 1)
-  (project-x-tabs-mode 1))
+  (project-x-tabs-mode 1)
+
+  )
 
 ;; Basic Cheat Sheet for project-x
 ;; Since your project workflow and tabs are now unified under C-x p, here are the main keys you gain:
@@ -736,8 +738,8 @@ using this command."
 
 (use-package recentf :ensure nil
   :defer t
-  :hook (emacs-startup . (lambda ()
-  ;; :hook (elpaca-after-init . (lambda ()
+  ;; :hook (emacs-startup . (lambda ()
+  :hook (elpaca-after-init . (lambda ()
                            (run-with-idle-timer 1 nil #'recentf-mode 1)))
   :bind ("C-x C-r" . recentf-open)
   :custom
@@ -1390,6 +1392,7 @@ using this command."
 
 ;;; ECS
 (use-package eca :ensure t
+  :disabled
   :commands (eca eca-workspaces eca-settings eca-open-global-config)
   :config
   (setq eca-chat-use-side-window nil)
@@ -1605,9 +1608,11 @@ using this command."
   )
 
 
-(use-package pg :ensure t)
+(use-package pg :ensure t
+    :unless (eq system-type 'windows-nt) )
 
 (use-package pgmacs :defer t
+  :unless (eq system-type 'windows-nt) 
   :commands (pgmacs pgmacs-open-uri pgmacs-open-string)
   :requires pg
   :ensure (pgmacs :host github :repo "emarsden/pgmacs"))
@@ -1979,11 +1984,11 @@ using this command."
   :defer t
   :ensure nil
   :config
-  (add-to-list 'tramp-remote-path 'tramp-own-remote-path)
+  ;; (add-to-list 'tramp-remote-path 'tramp-own-remote-path)
 
-  (add-to-list 'tramp-connection-properties
-	       (list (regexp-quote "/ssh:acer-hxia:")
-		     "remote-shell" "/usr/bin/bash"))
+  ;; (add-to-list 'tramp-connection-properties
+  ;; 	       (list (regexp-quote "/ssh:acer-hxia:")
+  ;; 		     "remote-shell" "/usr/bin/bash"))
 
   ;;; various perf improvements
   (setq remote-file-name-inhibit-locks t
@@ -2030,8 +2035,8 @@ using this command."
   ;;   )
 
   ;; Tips to speed up connections
-  (setq tramp-verbose 0)
-  ;; (setq tramp-chunksize 2000)
+  (setq tramp-verbose 6)
+  (setq tramp-chunksize 2000)
   (setq tramp-ssh-controlmaster-options nil)
   )
 
@@ -2074,16 +2079,33 @@ using this command."
 ;;   :bind (("<f2>" . vterm-toggle) ("C-<f2>" . vterm-toggle-cd))
 ;;   :bind (:map vterm-mode-map ("s-n" . vterm-toggle-forward) ("s-p" . vterm-toggle-backward) ))
 
-(use-package ghostel
-  :unless (eq system-type 'windows-nt)
-  :ensure t
-  :config
-  (setq ghostel-module-auto-install 'ask)
-  (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t)
-  :bind (("C-c t" . ghostel)
-	 :map project-prefix-map
-	 ("t" . ghostel-project)
-	 ))
+(use-package ghostel :ensure t
+   :bind (("C-x m" . ghostel)
+         :map ghostel-semi-char-mode-map
+         ("C-s"  . consult-line)
+         ("C-k"  . my/ghostel-send-C-k-and-kill)
+         ;; I'm used to go up/down the shell history with M-n/p from eshell
+         ;; Simulate this behavior in ghostel by sending C-p and C-n
+         ("M-p" . (lambda () (interactive) (ghostel-send-key "p" "ctrl")))
+         ("M-n" . (lambda () (interactive) (ghostel-send-key "n" "ctrl")))
+         :map project-prefix-map
+         ("m" . ghostel-project)
+         ("M" . ghostel-project-list-buffers))
+   :config
+   (when (eq system-type 'windows-nt)
+     ;; (setq ghostel-shell '("C:/msys64/usr/bin/bash.exe" "-i" "-l"))
+     (setq ghostel-shell '("C:/Program Files/Git/bin/bash.exe"))
+     )
+
+   (defun my/ghostel-send-C-k-and-kill ()
+     "Send `C-k' to ghostel. Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
+     (interactive)
+     (kill-ring-save (point) (line-end-position))
+     (ghostel-send-key "k" "ctrl"))
+
+   (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t)
+   (add-to-list 'project-switch-commands '(ghostel-project-list-buffers "Ghostel buffers") t)
+   (add-to-list 'ghostel-eval-cmds '("magit-status-setup-buffer" magit-status-setup-buffer)))
 
 (use-package ghostel-compile
   :after ghostel
@@ -2092,6 +2114,9 @@ using this command."
   ;; :hook (elpaca-after-init . ghostel-compile-global-mode)
   ;; :bind ("C-c c" . ghostel-compile)
   )
+
+(use-package ghostel-eshell :after ghostel
+  :hook (eshell-load . ghostel-eshell-visual-command-mode))
 
 ;; indent-bars, since it has (optional) treesitter support
 (use-package indent-bars :ensure t
@@ -2212,11 +2237,11 @@ using this command."
 
 (use-package cmake-mode
   :unless (eq system-type 'windows-nt)
-
   :ensure t)
 
-(use-package nix-mode :ensure t
+(use-package nix-mode
   :unless (eq system-type 'windows-nt)
+  :ensure t
   :mode "\\.nix\\'")
 
 (use-package envrc :ensure t
@@ -2419,17 +2444,3 @@ using this command."
 
 ;;; init.el ends here.
 (provide 'init)
-(custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(package-vc-selected-packages
-   '((vue-ts-mode :vc-backend Git :url
-		  "https://github.com/theschmocker/vue-ts-mode"))))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- )
