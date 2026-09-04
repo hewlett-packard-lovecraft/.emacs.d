@@ -1181,6 +1181,7 @@ using this command."
 ;; scratch
 
 (use-package persistent-scratch :ensure t
+  :disabled
   :hook (elpaca-after-init . persistent-scratch-setup-default)
   ;; :config
   ;; (persistent-scratch-setup-default)
