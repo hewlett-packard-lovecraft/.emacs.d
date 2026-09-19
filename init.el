@@ -740,7 +740,7 @@ using this command."
   :defer t
   ;; :hook (emacs-startup . (lambda ()
   :hook (elpaca-after-init . (lambda ()
-                           (run-with-idle-timer 1 nil #'recentf-mode 1)))
+                               (run-with-idle-timer 1 nil #'recentf-mode 1)))
   :bind ("C-x C-r" . recentf-open)
   :custom
   (recentf-max-saved-items 100)
@@ -976,7 +976,8 @@ using this command."
 
 
 ;; autoformat
-(use-package format-all :ensure t 
+(use-package format-all :ensure t
+  :disabled
   :commands format-all-mode
   :hook (prog-mode . format-all-mode)
   :bind ("M-F" . format-all-buffer)
@@ -990,7 +991,7 @@ using this command."
   :hook (python-base-mode . (lambda () (setq format-all-show-errors 'error))))
 
 (use-package apheleia :ensure t
-  :disabled
+  ;; :disabled
   :config
   ;; according to README, already lazy-loaded
   (apheleia-global-mode +1)
@@ -1064,17 +1065,19 @@ using this command."
   :defer t
   :mode ("\\.tex\\'" . LaTeX-mode)
   :init
-  (setq TeX-parse-self t ; parse on load
-	reftex-plug-into-AUCTeX t
-	TeX-auto-save t  ; parse on save
-	TeX-view-program-selection '((output-pdf "PDF Tools"))
-	TeX-source-correlate-mode t
-	TeX-source-correlate-method 'synctex
-	TeX-source-correlate-start-server t
-	TeX-electric-sub-and-superscript t
-	TeX-engine 'luatex ;; use lualatex by default
-	TeX-save-query nil
-	TeX-electric-math (cons "\\(" "\\)")) ;; '$' inserts an in-line equation '\(...\)'
+  (setq-default TeX-master nil)
+  (setq
+   TeX-parse-self t ; parse on load
+   reftex-plug-into-AUCTeX t
+   TeX-auto-save t  ; parse on save
+   TeX-view-program-selection '((output-pdf "PDF Tools"))
+   TeX-source-correlate-mode t
+   TeX-source-correlate-method 'synctex
+   TeX-source-correlate-start-server t
+   TeX-electric-sub-and-superscript t
+   TeX-engine 'luatex ;; use lualatex by default
+   TeX-save-query nil
+   TeX-electric-math (cons "\\(" "\\)")) ;; '$' inserts an in-line equation '\(...\)'
 
   ;; (add-hook 'TeX-mode-hook #'reftex-mode)
   ;; (add-hook 'TeX-mode-hook #'olivetti-mode)
@@ -1142,8 +1145,11 @@ using this command."
   )
 
 (use-package olivetti
-  :disabled
   :ensure t
+  :bind (:map olivetti-mode-map
+              ("M-[" . olivetti-shrink)
+              ("M-]" . olivetti-expand)
+              ("M-\\" . olivetti-set-width))
   :init
   (setq olivetti-body-width 94)
   (setq olivetti-style 'nil)
@@ -1181,7 +1187,6 @@ using this command."
 ;; scratch
 
 (use-package persistent-scratch :ensure t
-  :disabled
   :hook (elpaca-after-init . persistent-scratch-setup-default)
   ;; :config
   ;; (persistent-scratch-setup-default)
@@ -1543,7 +1548,6 @@ using this command."
 			     )))
 
 (use-package eglot-booster
-  :disabled
   :unless (eq system-type 'windows-nt)
   :ensure (:host github
 		 :repo "jdtsmith/eglot-booster")
@@ -1610,7 +1614,7 @@ using this command."
 
 
 (use-package pg :ensure t
-    :unless (eq system-type 'windows-nt) )
+  :unless (eq system-type 'windows-nt) )
 
 (use-package pgmacs :defer t
   :unless (eq system-type 'windows-nt) 
@@ -1626,17 +1630,17 @@ using this command."
   :config
   ;; easy emoji entry in text mode.
   (aas-set-snippets 'text-mode
-		    ":-)" "??"
-		    "8-)" "??"
-		    ":rofl" "??"
-		    ":lol" "??"
-		    "<3" "??"
-		    ":eyes" "??"
-		    ":dragon" "??"
-		    ":fire" "??"
-		    ":hole" "???"
-		    ":flush" "??"
-		    ":wow" "??"))
+    ":-)" "??"
+    "8-)" "??"
+    ":rofl" "??"
+    ":lol" "??"
+    "<3" "??"
+    ":eyes" "??"
+    ":dragon" "??"
+    ":fire" "??"
+    ":hole" "???"
+    ":flush" "??"
+    ":wow" "??"))
 
 (use-package laas :ensure t
   ;; disables accent snippets - things like 'l (which expands to \textsl{}) end up being very disruptive in practice.
@@ -1645,56 +1649,56 @@ using this command."
 	 (org-mode . laas-mode))
   :config
   (aas-set-snippets 'laas-mode
-		    ;; I need to make sure not to accidentally trigger the following, so I should only use impossible (or extremely rare) bigrams/trigrams.
-		    ;; "*b" (lambda () (interactive)
-		    ;;        (yas-expand-snippet "\\textbf{$1}$0"))
-		    ;; "*i" (lambda () (interactive)
-		    ;;     (yas-expand-snippet "\\textit{$1}$0"))
-		    "mx" (lambda () (interactive)
-			   (yas-expand-snippet "\\\\($1\\\\)$0"))
-		    "mq" (lambda () (interactive)
-			   (yas-expand-snippet "\\[$1\\]$0"))
-		    ;; "*I" (lambda () (interactive)
-		    ;;      (yas-expand-snippet "\\begin{enumerate}\n$>\\item $0\n\\end{enumerate}"))
-		    ;; "*e" (lambda () (interactive)
-		    ;;      (yas-expand-snippet "\\begin{exe}\n$>\\ex $0\n\\end{exe}"))
-		    ;; "*f" (lambda () (interactive)
-		    ;;      (yas-expand-snippet "\\begin{forest}\n[{$1}\n[{$2}]\n[{$0}]\n]\n\\end{forest}"))
-		    "*\"" (lambda () (interactive)
-			    (yas-expand-snippet "\\enquote{$1}$0"))
-		    :cond #'texmathp ; expand only while in math
-		    "Olon" "O(n \\log n)"
-		    ";:" "\\coloneq"
-		    ";;N" "\\mathbb{N}"
-		    ";T" "\\top"
-		    ";B" "\\bot"
-		    ";;x" "\\times"
-		    ";;v" "\\veebar"
-		    ";;u" "\\cup"
-		    ";;{" "\\subseteq"
-		    ";D" "\\Diamond"
-		    ";;b" "\\Box"
-		    ;; bind to functions!
-		    "sum" (lambda () (interactive)
-			    (yas-expand-snippet "\\sum_{$1}^{$2} $0"))
-		    "grandu" (lambda () (interactive)
-			       (yas-expand-snippet "\\bigcup\limits_{$1} $0"))
-		    "Span" (lambda () (interactive)
-			     (yas-expand-snippet "\\Span($1)$0"))
-		    "lam" (lambda () (interactive)
-			    (yas-expand-snippet "\\lambda $1_{$2}\\,.\\,$0"))
-		    ;; "set" (lambda () (interactive)
-		    ;;           (yas-expand-snippet "\\set{ $1 | $2} $0"))
-		    "txt" (lambda () (interactive)
-			    (yas-expand-snippet "\\text{$1} $0"))
-		    ";;o" (lambda () (interactive)
-			    (yas-expand-snippet "\\oplus"))
-		    ;; "ev" (lambda () (interactive)
-		    ;;             (yas-expand-snippet "\\left\\llbracket$3\\right\\rrbracket^$1_$2 $3"))
-		    ;; clash with event type sigs
-		    ;; add accent snippets
-		    :cond #'laas-object-on-left-condition
-		    "qq" (lambda () (interactive) (laas-wrap-previous-object "sqrt"))))
+    ;; I need to make sure not to accidentally trigger the following, so I should only use impossible (or extremely rare) bigrams/trigrams.
+    ;; "*b" (lambda () (interactive)
+    ;;        (yas-expand-snippet "\\textbf{$1}$0"))
+    ;; "*i" (lambda () (interactive)
+    ;;     (yas-expand-snippet "\\textit{$1}$0"))
+    "mx" (lambda () (interactive)
+	   (yas-expand-snippet "\\\\($1\\\\)$0"))
+    "mq" (lambda () (interactive)
+	   (yas-expand-snippet "\\[$1\\]$0"))
+    ;; "*I" (lambda () (interactive)
+    ;;      (yas-expand-snippet "\\begin{enumerate}\n$>\\item $0\n\\end{enumerate}"))
+    ;; "*e" (lambda () (interactive)
+    ;;      (yas-expand-snippet "\\begin{exe}\n$>\\ex $0\n\\end{exe}"))
+    ;; "*f" (lambda () (interactive)
+    ;;      (yas-expand-snippet "\\begin{forest}\n[{$1}\n[{$2}]\n[{$0}]\n]\n\\end{forest}"))
+    "*\"" (lambda () (interactive)
+	    (yas-expand-snippet "\\enquote{$1}$0"))
+    :cond #'texmathp ; expand only while in math
+    "Olon" "O(n \\log n)"
+    ";:" "\\coloneq"
+    ";;N" "\\mathbb{N}"
+    ";T" "\\top"
+    ";B" "\\bot"
+    ";;x" "\\times"
+    ";;v" "\\veebar"
+    ";;u" "\\cup"
+    ";;{" "\\subseteq"
+    ";D" "\\Diamond"
+    ";;b" "\\Box"
+    ;; bind to functions!
+    "sum" (lambda () (interactive)
+	    (yas-expand-snippet "\\sum_{$1}^{$2} $0"))
+    "grandu" (lambda () (interactive)
+	       (yas-expand-snippet "\\bigcup\limits_{$1} $0"))
+    "Span" (lambda () (interactive)
+	     (yas-expand-snippet "\\Span($1)$0"))
+    "lam" (lambda () (interactive)
+	    (yas-expand-snippet "\\lambda $1_{$2}\\,.\\,$0"))
+    ;; "set" (lambda () (interactive)
+    ;;           (yas-expand-snippet "\\set{ $1 | $2} $0"))
+    "txt" (lambda () (interactive)
+	    (yas-expand-snippet "\\text{$1} $0"))
+    ";;o" (lambda () (interactive)
+	    (yas-expand-snippet "\\oplus"))
+    ;; "ev" (lambda () (interactive)
+    ;;             (yas-expand-snippet "\\left\\llbracket$3\\right\\rrbracket^$1_$2 $3"))
+    ;; clash with event type sigs
+    ;; add accent snippets
+    :cond #'laas-object-on-left-condition
+    "qq" (lambda () (interactive) (laas-wrap-previous-object "sqrt"))))
 
 (use-package yasnippet :ensure t
   :hook (prog-mode . yas-minor-mode)
@@ -1734,7 +1738,6 @@ using this command."
 (use-package htmlize :ensure t)
 
 (use-package doom-snippets :ensure (:host github :repo "doomemacs/snippets" :files ("*.el" "*"))
-  :disabled
   :after yasnippet)
 
 (use-package yasnippet-snippets :ensure t
@@ -1903,7 +1906,7 @@ using this command."
 
 ;; jinx
 (use-package jinx :ensure t
-  :disabled
+  ;; :disabled
   :hook (elpaca-after-init . global-jinx-mode)
   :bind (("M-$" . jinx-correct)
 	 ("C-M-$" . jinx-languages)))
@@ -1911,7 +1914,7 @@ using this command."
 ;; flyspell
 
 (use-package flyspell :ensure nil
-  ;; :disabled
+  :disabled
   :hook ((text-mode . flyspell-mode)
 	 ;; (prog-mode . flyspell-prog-mode)
 	 )
@@ -2081,7 +2084,7 @@ using this command."
 ;;   :bind (:map vterm-mode-map ("s-n" . vterm-toggle-forward) ("s-p" . vterm-toggle-backward) ))
 
 (use-package ghostel :ensure t
-   :bind (("C-x m" . ghostel)
+  :bind (("C-x m" . ghostel)
          :map ghostel-semi-char-mode-map
          ("C-s"  . consult-line)
          ("C-k"  . my/ghostel-send-C-k-and-kill)
@@ -2092,21 +2095,21 @@ using this command."
          :map project-prefix-map
          ("m" . ghostel-project)
          ("M" . ghostel-project-list-buffers))
-   :config
-   (when (eq system-type 'windows-nt)
-     ;; (setq ghostel-shell '("C:/msys64/usr/bin/bash.exe" "-i" "-l"))
-     (setq ghostel-shell '("C:/Program Files/Git/bin/bash.exe"))
-     )
+  :config
+  (when (eq system-type 'windows-nt)
+    ;; (setq ghostel-shell '("C:/msys64/usr/bin/bash.exe" "-i" "-l"))
+    (setq ghostel-shell '("C:/Program Files/Git/bin/bash.exe"))
+    )
 
-   (defun my/ghostel-send-C-k-and-kill ()
-     "Send `C-k' to ghostel. Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
-     (interactive)
-     (kill-ring-save (point) (line-end-position))
-     (ghostel-send-key "k" "ctrl"))
+  (defun my/ghostel-send-C-k-and-kill ()
+    "Send `C-k' to ghostel. Like normal Emacs `C-k'.  Kill to end of line and put content in kill-ring."
+    (interactive)
+    (kill-ring-save (point) (line-end-position))
+    (ghostel-send-key "k" "ctrl"))
 
-   (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t)
-   (add-to-list 'project-switch-commands '(ghostel-project-list-buffers "Ghostel buffers") t)
-   (add-to-list 'ghostel-eval-cmds '("magit-status-setup-buffer" magit-status-setup-buffer)))
+  (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t)
+  (add-to-list 'project-switch-commands '(ghostel-project-list-buffers "Ghostel buffers") t)
+  (add-to-list 'ghostel-eval-cmds '("magit-status-setup-buffer" magit-status-setup-buffer)))
 
 (use-package ghostel-compile
   :after ghostel
@@ -2445,3 +2448,7 @@ using this command."
 
 ;;; init.el ends here.
 (provide 'init)
+
+;; Local Variables:
+;; jinx-languages: "en_CA"
+;; End:
