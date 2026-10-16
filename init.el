@@ -1,4 +1,5 @@
 ;;; init.el --- Howard's  configuration  -*- lexical-binding: t; -*-
+
 ;;; Commentary:
 ;; A basic config for editing Org files and LaTeX. Works on Windows.
 ;;
@@ -27,33 +28,33 @@ deactivated or when Emacs exits, the user should do so before
 using this command."
   (interactive
    (list (let ((elpaca-overriding-prompt "Reload package: "))
-	   (elpaca--read-queued))
-	 current-prefix-arg))
+           (elpaca--read-queued))
+         current-prefix-arg))
   ;; This finds features in the currently installed version of PACKAGE, so if
   ;; it provided other features in an older version, those are not unloaded.
   (when (yes-or-no-p (format "Unload all of %s's symbols and reload its features? " package))
     (let* ((package-name (symbol-name package))
-	   (package-dir (file-name-directory
-			 (locate-file package-name load-path (get-load-suffixes))))
-	   (package-files (directory-files package-dir 'full (rx ".el" eos)))
-	   (package-features
-	    (cl-loop for file in package-files
-		     when (with-temp-buffer
-			    (insert-file-contents file)
-			    (when (re-search-forward (rx bol "(provide" (1+ space)) nil t)
-			      (goto-char (match-beginning 0))
-			      (cadadr (read (current-buffer)))))
-		     collect it)))
+           (package-dir (file-name-directory
+                         (locate-file package-name load-path (get-load-suffixes))))
+           (package-files (directory-files package-dir 'full (rx ".el" eos)))
+           (package-features
+            (cl-loop for file in package-files
+                     when (with-temp-buffer
+                            (insert-file-contents file)
+                            (when (re-search-forward (rx bol "(provide" (1+ space)) nil t)
+                              (goto-char (match-beginning 0))
+                              (cadadr (read (current-buffer)))))
+                     collect it)))
       (unless allp
-	(setf package-features (seq-intersection package-features features)))
+        (setf package-features (seq-intersection package-features features)))
       (dolist (feature package-features)
-	(ignore-errors
-	  ;; Ignore error in case it's not loaded.
-	  (unload-feature feature 'force)))
+        (ignore-errors
+          ;; Ignore error in case it's not loaded.
+          (unload-feature feature 'force)))
       (dolist (feature package-features)
-	(require feature))
+        (require feature))
       (when package-features
-	(message "Reloaded: %s" (mapconcat #'symbol-name package-features " "))))))
+        (message "Reloaded: %s" (mapconcat #'symbol-name package-features " "))))))
 
 
 ;; set settings before
@@ -69,9 +70,9 @@ using this command."
 (defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))
 (defvar elpaca-sources-directory (expand-file-name "sources/" elpaca-directory))
 (defvar elpaca-order '(elpaca :repo "https://github.com/progfolio/elpaca.git"
-			      :ref nil :depth 1 :inherit ignore
-			      :files (:defaults "elpaca-test.el" (:exclude "extensions"))
-			      :build (:not elpaca-activate)))
+                              :ref nil :depth 1 :inherit ignore
+                              :files (:defaults "elpaca-test.el" (:exclude "extensions"))
+                              :build (:not elpaca-activate)))
 (let* ((repo  (expand-file-name "elpaca/" elpaca-sources-directory))
        (build (expand-file-name "elpaca/" elpaca-builds-directory))
        (order (cdr elpaca-order))
@@ -81,20 +82,20 @@ using this command."
     (make-directory repo t)
     (when (<= emacs-major-version 28) (require 'subr-x))
     (condition-case-unless-debug err
-	(if-let* ((buffer (pop-to-buffer-same-window "*elpaca-bootstrap*"))
-		  ((zerop (apply #'call-process `("git" nil ,buffer t "clone"
-						  ,@(when-let* ((depth (plist-get order :depth)))
-						      (list (format "--depth=%d" depth) "--no-single-branch"))
-						  ,(plist-get order :repo) ,repo))))
-		  ((zerop (call-process "git" nil buffer t "checkout"
-					(or (plist-get order :ref) "--"))))
-		  (emacs (concat invocation-directory invocation-name))
-		  ((zerop (call-process emacs nil buffer nil "-Q" "-L" "." "--batch"
-					"--eval" "(byte-recompile-directory \".\" 0 'force)")))
-		  ((require 'elpaca))
-		  ((elpaca-generate-autoloads "elpaca" repo)))
-	    (progn (message "%s" (buffer-string)) (kill-buffer buffer))
-	  (error "%s" (with-current-buffer buffer (buffer-string))))
+        (if-let* ((buffer (pop-to-buffer-same-window "*elpaca-bootstrap*"))
+                  ((zerop (apply #'call-process `("git" nil ,buffer t "clone"
+                                                  ,@(when-let* ((depth (plist-get order :depth)))
+                                                      (list (format "--depth=%d" depth) "--no-single-branch"))
+                                                  ,(plist-get order :repo) ,repo))))
+                  ((zerop (call-process "git" nil buffer t "checkout"
+                                        (or (plist-get order :ref) "--"))))
+                  (emacs (concat invocation-directory invocation-name))
+                  ((zerop (call-process emacs nil buffer nil "-Q" "-L" "." "--batch"
+                                        "--eval" "(byte-recompile-directory \".\" 0 'force)")))
+                  ((require 'elpaca))
+                  ((elpaca-generate-autoloads "elpaca" repo)))
+            (progn (message "%s" (buffer-string)) (kill-buffer buffer))
+          (error "%s" (with-current-buffer buffer (buffer-string))))
       ((error) (warn "%s" err) (delete-directory repo 'recursive))))
   (unless (require 'elpaca-autoloads nil t)
     (require 'elpaca)
@@ -126,20 +127,20 @@ using this command."
 
 
   (setq save-interprogram-paste-before-kill 1 ; stop killing my clipboard, plz
-					; ghostscript on windows
-					; see https://www.emacswiki.org/emacs/docviewmode for details
-	doc-view-ghostscript-program "c:/msys64/msys2/ucrt64/bin/gswin64c.exe"
-					; set curl location
-	request-curl "c:/msys64/ucrt64/bin/curl.exe")
+                                        ; ghostscript on windows
+                                        ; see https://www.emacswiki.org/emacs/docviewmode for details
+        doc-view-ghostscript-program "c:/msys64/msys2/ucrt64/bin/gswin64c.exe"
+                                        ; set curl location
+        request-curl "c:/msys64/ucrt64/bin/curl.exe")
   (cond ((executable-find "aspell") ; spell-checking
-	 ;; (setq ispell-program-name "aspell")
-	 (setq ispell-extra-args '("--sug-mode=ultra" "--lang=en_CA")))))
+         ;; (setq ispell-program-name "aspell")
+         (setq ispell-extra-args '("--sug-mode=ultra" "--lang=en_CA")))))
 
 
 (setq org-custom-file (expand-file-name "org.el" user-emacs-directory))
 
-;; (add-hook 'elpaca-after-init-hook
-;;	  (lambda () (load org-custom-file 'noerror)))
+(add-hook 'elpaca-after-init-hook
+          (lambda () (load org-custom-file 'noerror)))
 
 ;; load wsl, terminal file unless on Windows
 ;;
@@ -200,7 +201,17 @@ using this command."
   ;; Enable indentation+completion using the TAB key.
   ;; `completion-at-point' is often bound to M-TAB.
   (tab-always-indent 'complete)
-  (setq custom-tab-width 2) ;; 2 lines
+  (custom-tab-width 2) ;; 2 lines
+  (tab-width 4)
+  (indent-tabs-mode nil)
+
+  ;; c/cpp
+  (c-default-style "stroustrup")
+  ( c-basic-indent 4)
+  ( c-basic-offset 4)
+  ;; emacs-fu: don t indent inside of C++ namespaces
+  ;; http://brrian.tumblr.com/post/9018043954/emacs-fu-dont-indent-inside-of-c-namespaces
+  (c-set-offset 'innamespace 0)
 
   ;; Emacs 30 and newer: Disable Ispell completion function.
   ;; Try `cape-dict' as an alternative.
@@ -246,9 +257,9 @@ using this command."
 
   ;; keep backup and save files in a dedicated directory
   (setq backup-directory-alist
-	`((".*" . ,(concat user-emacs-directory "backups")))
-	auto-save-file-name-transforms
-	`((".*" ,(concat user-emacs-directory "backups") t)))
+        `((".*" . ,(concat user-emacs-directory "backups")))
+        auto-save-file-name-transforms
+        `((".*" ,(concat user-emacs-directory "backups") t)))
 
   (setq create-lockfiles nil) ;; no need to create lockfiles
 
@@ -283,7 +294,7 @@ using this command."
 
   ;; performance https://emacsredux.com/
   (setq-default bidi-display-reordering 'left-to-right
-		bidi-paragraph-direction 'left-to-right)
+                bidi-paragraph-direction 'left-to-right)
   (setq bidi-inhibit-bpa t)
 
   (setq redisplay-skip-fontification-on-input t) ;; no syntax highlight when typing
@@ -308,9 +319,9 @@ using this command."
 
 
   ;; :hook (elpaca-after-init . (lambda ()
-  ;;			       (when (eq system-type 'windows-nt)
+  ;;                   (when (eq system-type 'windows-nt)
   ;;				 (set-face-attribute 'default nil :font "Iosevka NFM-10" :height 120))
-  ;;			       (when (eq system-type 'gnu/linux)
+  ;;                   (when (eq system-type 'gnu/linux)
   ;;				 (set-face-attribute 'default nil :font "Iosevka Nerd Font-14" :height 140))))
 
 
@@ -318,13 +329,13 @@ using this command."
   (when (daemonp) (menu-bar-mode -1)) ;; looks gross on lucid
 
   (cond  ((eq system-type 'windows-nt)
-	  (add-to-list 'default-frame-alist '(font . "Iosevka NFM-12")))
-	 ((and (eq system-type 'gnu/linux) (getenv "WSLENV"))
-	  (add-to-list 'default-frame-alist
-		       '(font . "Iosevka Nerd Font Mono-12")))
-	 ((eq system-type 'gnu/linux)
-	  (add-to-list 'default-frame-alist
-		       '(font . "Iosevka Nerd Font Mono-14"))))
+          (add-to-list 'default-frame-alist '(font . "Iosevka NFM-12")))
+         ((and (eq system-type 'gnu/linux) (getenv "WSLENV"))
+          (add-to-list 'default-frame-alist
+                       '(font . "Iosevka Nerd Font Mono-12")))
+         ((eq system-type 'gnu/linux)
+          (add-to-list 'default-frame-alist
+                       '(font . "Iosevka Nerd Font Mono-14"))))
 
   (when (eq system-type 'windows-nt)
     (setq scroll-step 1)
@@ -338,12 +349,12 @@ using this command."
 
 
   :hook (
-	 (after-save . executable-make-buffer-file-executable-if-script-p)
-	 (prog-mode . context-menu-mode)
-	 (conf-mode . context-menu-mode)
-	 (text-mode . context-menu-mode)
-	 ((conf-mode prog-mode) . display-line-numbers-mode)
-	 ((conf-mode prog-mode) . hl-line-mode)))
+         (after-save . executable-make-buffer-file-executable-if-script-p)
+         (prog-mode . context-menu-mode)
+         (conf-mode . context-menu-mode)
+         (text-mode . context-menu-mode)
+         ((conf-mode prog-mode) . display-line-numbers-mode)
+         ((conf-mode prog-mode) . hl-line-mode)))
 
 
 
@@ -362,24 +373,29 @@ using this command."
 
 (use-package whitespace :ensure nil
   :diminish (global-whitespace-mode whitespace-mode) ; Hide from modeline
-  :hook ((prog-mode conf-mode) . whitespace-mode)
+  :hook (
+         ((prog-mode conf-mode) . whitespace-mode)
+         (before-save . whitespace-cleanup)
+         )
   :init
   (setq
    whitespace-style
    '(face ; viz via faces
      trailing ; trailing blanks visualized
      lines-tail ; lines beyond
-					; whitespace-line-column
+                                        ; whitespace-line-column
      space-before-tab
      space-after-tab
      newline ; lines with only blanks
      indentation ; spaces used for indent
-					; when config wants tabs
+                                        ; when config wants tabs
      empty ; empty lines at beginning or end
      )
    whitespace-line-column 100 ; column at which
-					; whitespace-mode says the line is too long
-   ))
+                                        ; whitespace-mode says the line is too long
+   )
+
+  )
 
 
 (use-package paren-face :ensure t
@@ -390,15 +406,15 @@ using this command."
   :config
   ;; restore the last cursor location of opened files
   (advice-add 'save-place-find-file-hook :after
-	      (lambda (&rest _)
-		(when buffer-file-name (ignore-errors (recenter)))))
+              (lambda (&rest _)
+                (when buffer-file-name (ignore-errors (recenter)))))
   :hook (elpaca-after-init . save-place-mode))
 
 (use-package savehist
   :hook (savehist-save . (lambda ()
-			   (setq kill-ring
-				 (mapcar #'substring-no-properties
-					 (cl-remove-if-not #'stringp kill-ring)))))
+                           (setq kill-ring
+                                 (mapcar #'substring-no-properties
+                                         (cl-remove-if-not #'stringp kill-ring)))))
   ;; https://emacsredux.com/blog/2026/04/07/stealing-from-the-best-emacs-
   :custom ;; save clipboard before kill
   (savehist-additional-variables  '(search-ring regexp-search-ring kill-ring))
@@ -448,21 +464,21 @@ using this command."
    . (lambda ()
        (desktop-save-mode 1) ; Enable the mode right before
        (let ((key "--no-desktop"))
-	 (when (member key command-line-args)
-	   (setq command-line-args (delete key command-line-args))
-	   (desktop-save-mode 0)))
+         (when (member key command-line-args)
+           (setq command-line-args (delete key command-line-args))
+           (desktop-save-mode 0)))
        (when desktop-save-mode
-	 (desktop-read)
-	 (setq inhibit-startup-screen t)))))
+         (desktop-read)
+         (setq inhibit-startup-screen t)))))
 
 (use-package avy :ensure t
   :bind (("C-'" . avy-goto-char-2)
-	 ("C-:" . avy-goto-char)
-	 ;; ("M-g l" . avy-goto-line) ;; consult-line
-	 ("M-g w" . avy-goto-word-1)
-	 ;; ("M-g e" . avy-goto-word 0) ;; conflicts with consult-compile-error
-	 ("M-s M-s" . avy-goto-char-timer)
-	 ( "C-c C-j" . avy-resume ))
+         ("C-:" . avy-goto-char)
+         ;; ("M-g l" . avy-goto-line) ;; consult-line
+         ("M-g w" . avy-goto-word-1)
+         ;; ("M-g e" . avy-goto-word 0) ;; conflicts with consult-compile-error
+         ("M-s M-s" . avy-goto-char-timer)
+         ( "C-c C-j" . avy-resume ))
   :init
   (avy-setup-default)
   )
@@ -591,7 +607,7 @@ using this command."
   :preface
   (defun my-vc-off-if-remote ()
     (if (file-remote-p (buffer-file-name))
-	(setq-local vc-handled-backends nil)))
+        (setq-local vc-handled-backends nil)))
   :custom
   ;; (project-mode-line t)
   (vc-handled-backends '(Git))
@@ -682,14 +698,14 @@ using this command."
 
   :config
   (setq corfu-auto t
-	corfu-auto-delay 0.1
-	corfu-auto-trigger "." ;; Custom trigger characters
-	corfu-quit-no-match 'separator) ;; or t
+        corfu-auto-delay 0.1
+        corfu-auto-trigger "." ;; Custom trigger characters
+        corfu-quit-no-match 'separator) ;; or t
   (setq corfu-popupinfo-delay (cons nil 1.0))
 
   ;; https://github.com/minad/corfu/wiki#configuring-corfu-for-eglot
   (setq completion-category-overrides '((eglot (styles orderless))
-					(eglot-capf (styles orderless))))
+                                        (eglot-capf (styles orderless))))
 
   ;; desync
   (advice-add 'eglot-completion-at-point :around #'cape-wrap-buster)
@@ -728,7 +744,7 @@ using this command."
 (use-package dabbrev
   ;; Swap M-/ and C-M-/
   :bind (("M-/" . dabbrev-completion)
-	 ("C-M-/" . dabbrev-expand))
+         ("C-M-/" . dabbrev-expand))
   :config
   (add-to-list 'dabbrev-ignored-buffer-regexps "\\` ")
   (add-to-list 'dabbrev-ignored-buffer-modes 'authinfo-mode)
@@ -747,12 +763,12 @@ using this command."
   (recentf-auto-cleanup 'never)
   :config
   (add-to-list 'recentf-keep '(file-remote-p file-readable-p))
-  (add-to-list 'recentf-exclude "^/\\(?:ssh\\|su\\|sudo\\|ftp\\|scp\\)?:")
+  (add-to-list 'recentf-exclude "^/\\(?:ssh\\|su\\|sudo\\|ftp\\|scp\\|plink\\)?:")
   :preface
   (defun recentf-open ()
     (interactive)
     (if (find-file (completing-read "Find recent file: " recentf-list))
-	(message "Opening file...")
+        (message "Opening file...")
       (message "Aborting")))
   )
 
@@ -768,9 +784,9 @@ using this command."
   (vertico-mouse-mode)
 
   :bind (
-	 :map vertico-map
-	 ("M-q" . vertico-quick-insert)
-	 ("C-q" . vertico-quick-exit))
+         :map vertico-map
+         ("M-q" . vertico-quick-insert)
+         ("C-q" . vertico-quick-exit))
   ;; :general
   ;; (:keymaps 'vertico-map
   ;;           ;; keybindings to cycle through vertico results.
@@ -790,9 +806,9 @@ using this command."
   :ensure nil
   ;; More convenient directory navigation commands
   :bind (:map vertico-map
-	      ("RET" . vertico-directory-enter)
-	      ("DEL" . vertico-directory-delete-char)
-	      ("M-DEL" . vertico-directory-delete-word))
+              ("RET" . vertico-directory-enter)
+              ("DEL" . vertico-directory-delete-char)
+              ("M-DEL" . vertico-directory-delete-word))
   ;; Tidy shadowed file names
   :hook (rfn-eshadow-update-overlay . vertico-directory-tidy))
 
@@ -803,58 +819,58 @@ using this command."
 
   ;; Replace bindings. Lazily loaded by `use-package'.
   :bind (;; C-c bindings in `mode-specific-map'
-	 ("C-c M-x" . consult-mode-command)
-	 ("C-c h" . consult-history)
-	 ("C-c k" . consult-kmacro)
-	 ("C-c m" . consult-man)
-	 ("C-c i" . consult-info)
-	 ([remap Info-search] . consult-info)
-	 ;; C-x bindings in `ctl-x-map'
-	 ("C-x M-:" . consult-complex-command)     ;; orig. repeat-complex-command
-	 ("C-x b" . consult-buffer)                ;; orig. switch-to-buffer
-	 ("C-x 4 b" . consult-buffer-other-window) ;; orig. switch-to-buffer-other-window
-	 ("C-x 5 b" . consult-buffer-other-frame)  ;; orig. switch-to-buffer-other-frame
-	 ("C-x t b" . consult-buffer-other-tab)    ;; orig. switch-to-buffer-other-tab
-	 ("C-x r b" . consult-bookmark)            ;; orig. bookmark-jump
-	 ("C-x p b" . consult-project-buffer)      ;; orig. project-switch-to-buffer
-	 ;; Custom M-# bindings for fast register access
-	 ("M-#" . consult-register-load)
-	 ("M-'" . consult-register-store)          ;; orig. abbrev-prefix-mark (unrelated)
-	 ("C-M-#" . consult-register)
-	 ;; Other custom bindings
-	 ("M-y" . consult-yank-pop)                ;; orig. yank-pop
-	 ;; M-g bindings in `goto-map'
-	 ("M-g e" . consult-compile-error)
-	 ("M-g r" . consult-grep-match)
-	 ("M-g f" . consult-flymake)               ;; Alternative: consult-flycheck
-	 ("M-g g" . consult-goto-line)             ;; orig. goto-line
-	 ("M-g M-g" . consult-goto-line)           ;; orig. goto-line
-	 ("M-g o" . consult-outline)               ;; Alternative: consult-org-heading
-	 ("M-g m" . consult-mark)
-	 ("M-g k" . consult-global-mark)
-	 ("M-g i" . consult-imenu)
-	 ("M-g I" . consult-imenu-multi)
-	 ;; M-s bindings in `search-map'
-	 ("M-s d" . consult-find)                  ;; Alternative: consult-fd
-	 ("M-s c" . consult-locate)
-	 ("M-s g" . consult-grep)
-	 ("M-s G" . consult-git-grep)
-	 ("M-s r" . consult-ripgrep)
-	 ("M-s l" . consult-line)
-	 ("M-s L" . consult-line-multi)
-	 ("M-s k" . consult-keep-lines)
-	 ("M-s u" . consult-focus-lines)
-	 ;; Isearch integration
-	 ("M-s e" . consult-isearch-history)
-	 :map isearch-mode-map
-	 ("M-e" . consult-isearch-history)         ;; orig. isearch-edit-string
-	 ("M-s e" . consult-isearch-history)       ;; orig. isearch-edit-string
-	 ("M-s l" . consult-line)                  ;; needed by consult-line to detect isearch
-	 ("M-s L" . consult-line-multi)            ;; needed by consult-line to detect isearch
-	 ;; Minibuffer history
-	 :map minibuffer-local-map
-	 ("M-s" . consult-history)                 ;; orig. next-matching-history-element
-	 ("M-r" . consult-history))                ;; orig. previous-matching-history-element
+         ("C-c M-x" . consult-mode-command)
+         ("C-c h" . consult-history)
+         ("C-c k" . consult-kmacro)
+         ("C-c m" . consult-man)
+         ("C-c i" . consult-info)
+         ([remap Info-search] . consult-info)
+         ;; C-x bindings in `ctl-x-map'
+         ("C-x M-:" . consult-complex-command)     ;; orig. repeat-complex-command
+         ("C-x b" . consult-buffer)                ;; orig. switch-to-buffer
+         ("C-x 4 b" . consult-buffer-other-window) ;; orig. switch-to-buffer-other-window
+         ("C-x 5 b" . consult-buffer-other-frame)  ;; orig. switch-to-buffer-other-frame
+         ("C-x t b" . consult-buffer-other-tab)    ;; orig. switch-to-buffer-other-tab
+         ("C-x r b" . consult-bookmark)            ;; orig. bookmark-jump
+         ("C-x p b" . consult-project-buffer)      ;; orig. project-switch-to-buffer
+         ;; Custom M-# bindings for fast register access
+         ("M-#" . consult-register-load)
+         ("M-'" . consult-register-store)          ;; orig. abbrev-prefix-mark (unrelated)
+         ("C-M-#" . consult-register)
+         ;; Other custom bindings
+         ("M-y" . consult-yank-pop)                ;; orig. yank-pop
+         ;; M-g bindings in `goto-map'
+         ("M-g e" . consult-compile-error)
+         ("M-g r" . consult-grep-match)
+         ("M-g f" . consult-flymake)               ;; Alternative: consult-flycheck
+         ("M-g g" . consult-goto-line)             ;; orig. goto-line
+         ("M-g M-g" . consult-goto-line)           ;; orig. goto-line
+         ("M-g o" . consult-outline)               ;; Alternative: consult-org-heading
+         ("M-g m" . consult-mark)
+         ("M-g k" . consult-global-mark)
+         ("M-g i" . consult-imenu)
+         ("M-g I" . consult-imenu-multi)
+         ;; M-s bindings in `search-map'
+         ("M-s d" . consult-find)                  ;; Alternative: consult-fd
+         ("M-s c" . consult-locate)
+         ("M-s g" . consult-grep)
+         ("M-s G" . consult-git-grep)
+         ("M-s r" . consult-ripgrep)
+         ("M-s l" . consult-line)
+         ("M-s L" . consult-line-multi)
+         ("M-s k" . consult-keep-lines)
+         ("M-s u" . consult-focus-lines)
+         ;; Isearch integration
+         ("M-s e" . consult-isearch-history)
+         :map isearch-mode-map
+         ("M-e" . consult-isearch-history)         ;; orig. isearch-edit-string
+         ("M-s e" . consult-isearch-history)       ;; orig. isearch-edit-string
+         ("M-s l" . consult-line)                  ;; needed by consult-line to detect isearch
+         ("M-s L" . consult-line-multi)            ;; needed by consult-line to detect isearch
+         ;; Minibuffer history
+         :map minibuffer-local-map
+         ("M-s" . consult-history)                 ;; orig. next-matching-history-element
+         ("M-r" . consult-history))                ;; orig. previous-matching-history-element
 
   ;; Enable automatic preview at point in the *Completions* buffer. This is
   ;; relevant when you use the default completion UI.
@@ -872,7 +888,7 @@ using this command."
 
   ;; Use Consult to select xref locations with preview
   (setq xref-show-xrefs-function #'consult-xref
-	xref-show-definitions-function #'consult-xref)
+        xref-show-definitions-function #'consult-xref)
 
   ;; Configure other variables and modes in the :config section,
   ;; after lazily loading the package.
@@ -907,9 +923,9 @@ using this command."
 (use-package consult-yasnippet :ensure t
   :after (yasnippet)
   :bind (
-	 ("C-c & M-s" . consult-yasnippet)
-	 ("C-c & M-v" . consult-yasnippet-visit-snippet-file)
-	 ))
+         ("C-c & M-s" . consult-yasnippet)
+         ("C-c & M-v" . consult-yasnippet-visit-snippet-file)
+         ))
 
 (use-package consult-project-extra
   :ensure t
@@ -921,24 +937,24 @@ using this command."
 (use-package consult-notes
   :ensure t
   :commands (consult-notes
-	     consult-notes-search-in-all-notes
-	     ;; if using org-roam
-	     ;;consult-notes-org-roam-find-node
-	     ;; consult-notes-org-roam-find-node-relation
-	     )
+             consult-notes-search-in-all-notes
+             ;; if using org-roam
+             ;;consult-notes-org-roam-find-node
+             ;; consult-notes-org-roam-find-node-relation
+             )
   :bind (
-	 :map global-map
-	 ("C-c n N" . consult-notes)
-	 ("C-c n F" . consult-notes-search-in-all-notes)
-	 )
+         :map global-map
+         ("C-c n N" . consult-notes)
+         ("C-c n F" . consult-notes-search-in-all-notes)
+         )
   :config
   ;; Set org-roam integration, denote integration, or org-heading integration e.g.:
   (when (eq system-type 'windows-nt)
     (setq consult-notes-file-dir-sources
-	  '(("Schoolwork"             ?s "~/../../OneDrive/Documents/00-schoolwork/")
-	    ("Org"             ?o "~/../../OneDrive/Documents/02-Org/")
-	    ;; ("Org Refile"      ?r "~/Dropbox/Work/projects/notebook/org-refile/"
-	    ))
+          '(("Schoolwork"             ?s "~/../../OneDrive/Documents/00-schoolwork/")
+            ("Org"             ?o "~/../../OneDrive/Documents/02-Org/")
+            ;; ("Org Refile"      ?r "~/Dropbox/Work/projects/notebook/org-refile/"
+            ))
 
     (setq consult-notes-org-headings-files '( "~/../../OneDrive/Documents/00-schoolwork/index.org"))
     (consult-notes-org-headings-mode)
@@ -956,7 +972,7 @@ using this command."
   ;; available in the *Completions* buffer, add it to the
   ;; `completion-list-mode-map'.
   :bind (:map minibuffer-local-map
-	      ("M-A" . marginalia-cycle))
+              ("M-A" . marginalia-cycle))
 
   ;; The :init section is always executed.
   :init
@@ -982,12 +998,12 @@ using this command."
   :hook (prog-mode . format-all-mode)
   :bind ("M-F" . format-all-buffer)
   ;; :hook (sql-mode . (lambda () (setq format-all-formatters
-  ;;				     '(("SQL" (sqlformat "-r"))))))
+  ;;                     '(("SQL" (sqlformat "-r"))))))
   :hook ((sh-mode bash-ts-mode) . (lambda () (setq format-all-formatters
-						   '(("Shell" (shfmt "-i" "4" "-ci"))))))
+                                                   '(("Shell" (shfmt "-i" "4" "-ci"))))))
   :hook ((c-mode c-ts-mode) . (lambda () (setq format-all-formatters
-					       '(("C"     (astyle "--mode=c"))
-						 ))))
+                                               '(("C"     (astyle "--mode=c"))
+                                                 ))))
   :hook (python-base-mode . (lambda () (setq format-all-show-errors 'error))))
 
 (use-package apheleia :ensure t
@@ -998,7 +1014,7 @@ using this command."
 
   (when (eq system-type 'windows-nt)
     (setf (alist-get 'latexindent apheleia-formatters)
-	  '("latexindent" "--logfile=NUL"))
+          '("latexindent" "--logfile=NUL"))
     )
 
   (add-to-list 'apheleia-formatters '(sqlfluff "sqlfluff" "format" "--dialect" "postgres" "-"))
@@ -1017,11 +1033,26 @@ using this command."
 
 ;; Flymake
 (use-package flymake :ensure nil
+  :preface ;; https://olddeuteronomy.github.io/post/cpp-programming-in-emacs/
+  (defun my/flymake-toggle-diagnostics-buffer ()
+    (interactive)
+    ;; Check if we are in the diagnostics buffer.
+    (if (string-search "*Flymake diagnostics" (buffer-name))
+        (delete-window)
+      (progn
+        ;; Activate the Flymake diagnostics buffer.
+        ;; and switch to it
+        (flymake-show-buffer-diagnostics)
+        (let ((name (flymake--diagnostics-buffer-name)))
+          (if (get-buffer name)
+              (switch-to-buffer-other-window name)
+            (error "No Flymake diagnostics buffer found")
+            )))))
   :bind (:map flymake-mode-map
-	      ;; ("C-;" . flymake-show-buffer-diagnostics)
-	      ("C-c C-f C-b" . flymake-show-buffer-diagnostics)
-	      ;; ("C-c C-f C-p" . flymake-show-project-diagnostics)
-	      )
+              ("<f7>" . my/flymake-toggle-diagnostics-buffer)
+              ("C-c C-f 2b" . flymake-show-buffer-diagnostics)
+              ("C-c C-f p" . flymake-show-project-diagnostics)
+              )
   ;; :general
   ;; (my/leader-keys
   ;;   :keymaps 'flymake-mode-map
@@ -1043,7 +1074,19 @@ using this command."
   )
 
 ;; (use-package flymake-collection
-;;   :ensure t
+;;
+
+
+
+
+
+
+
+
+
+
+
+:ensure t
 ;;   :hook (elpaca-after-init . 'flymake-collection-hook-setup))
 
 (use-package which-key
@@ -1058,10 +1101,10 @@ using this command."
 ;; Set up AuCTeX to load with the builtin TeX packages
 (use-package tex
   :ensure (auctex :repo "https://git.savannah.gnu.org/git/auctex.git" :branch "main"
-		  :pre-build (("make" "elpa"))
-		  :build (:not elpaca--compile-info) ;; Make will take care of this step
-		  :files ("*.el" "doc/*.info*" "etc" "images" "latex" "style")
-		  :version (lambda (_) (require 'auctex) AUCTeX-version))
+                  :pre-build (("make" "elpa"))
+                  :build (:not elpaca--compile-info) ;; Make will take care of this step
+                  :files ("*.el" "doc/*.info*" "etc" "images" "latex" "style")
+                  :version (lambda (_) (require 'auctex) AUCTeX-version))
   :defer t
   :mode ("\\.tex\\'" . LaTeX-mode)
   :init
@@ -1077,23 +1120,25 @@ using this command."
    TeX-electric-sub-and-superscript t
    TeX-engine 'luatex ;; use lualatex by default
    TeX-save-query nil
-   TeX-electric-math (cons "\\(" "\\)")) ;; '$' inserts an in-line equation '\(...\)'
+   TeX-electric-math (cons "\\(" "\\)") ;; '$' inserts an in-line equation '\(...\)'
+   font-latex-fontify-script nil
+   )
 
   ;; (add-hook 'TeX-mode-hook #'reftex-mode)
   ;; (add-hook 'TeX-mode-hook #'olivetti-mode)
   ;; (add-hook 'TeX-mode-hook #'turn-on-auto-fill)
   ;; (add-hook 'TeX-mode-hook #'prettify-symbols-mode)
   ;; (add-hook 'TeX-after-compilation-finished-functions
-  ;;	    #'TeX-revert-document-buffer)
+  ;;        #'TeX-revert-document-buffer)
   ;; (add-hook 'TeX-mode-hook #'outline-minor-mode)
 
   :hook ((TeX-mode . reftex-mode)
-	 ;; (TeX-mode . olivetti-mode)
-	 (TeX-mode . spacious-padding-mode)
-	 (TeX-mode . turn-on-auto-fill)
-	 (TeX-mode . prettify-symbols-mode)
-	 (TeX-after-compilation-finished-functions . TeX-revert-document-buffer)
-	 (TeX-mode . outline-minor-mode))
+         ;; (TeX-mode . olivetti-mode)
+         (TeX-mode . spacious-padding-mode)
+         (TeX-mode . turn-on-auto-fill)
+         (TeX-mode . prettify-symbols-mode)
+         (TeX-after-compilation-finished-functions . TeX-revert-document-buffer)
+         (TeX-mode . outline-minor-mode))
 
 
   ;; :general
@@ -1111,7 +1156,7 @@ using this command."
   ;;   "c" '(TeX-command-run-all :wk "compile"))
 
   ;; :bind (:map LaTeX-mode-map
-  ;;	      ("M-, S-e" . latex-math-from-calc))
+  ;;          ("M-, S-e" . latex-math-from-calc))
   ;; :config
   ;; ;; Format math as a Latex string with Calc
   ;; (defun latex-math-from-calc ()
@@ -1121,16 +1166,16 @@ using this command."
   ;;	   (let* ((beg (region-beginning))
   ;;		  (end (region-end))
   ;;		  (string (buffer-substring-no-properties beg end)))
-  ;;	     (kill-region beg end)
-  ;;	     (insert (calc-eval `(,string calc-language latex
+  ;;         (kill-region beg end)
+  ;;         (insert (calc-eval `(,string calc-language latex
   ;;					  calc-prefer-frac t
   ;;					  calc-angle-mode rad)))))
   ;;	  (t (let ((l (thing-at-point 'line)))
-  ;;	       (end-of-line 1) (kill-line 0)
-  ;;	       (insert (calc-eval `(,l
-  ;;				    calc-language latex
-  ;;				    calc-prefer-frac t
-  ;;				    calc-angle-mode rad)))))))
+  ;;           (end-of-line 1) (kill-line 0)
+  ;;           (insert (calc-eval `(,l
+  ;;                    calc-language latex
+  ;;                    calc-prefer-frac t
+  ;;                    calc-angle-mode rad)))))))
 
   ;; :config
   ;; (use-package evil-tex
@@ -1140,7 +1185,7 @@ using this command."
   ;;   :hook (LaTeX-mode . evil-tex-mode)
   ;;   :general
   ;;   (:keymaps 'evil-tex-mode-map
-  ;;	      "M-]" 'evil-tex-brace-movement)
+  ;;          "M-]" 'evil-tex-brace-movement)
   ;;   :hook (LaTeX-mode . evil-tex-mode))
   )
 
@@ -1169,8 +1214,8 @@ using this command."
   :magic ("%PDF" . pdf-view-mode)
   :hook (pdf-view-mode . auto-revert-mode)
   :config
-  (add-hook 'pdf-view-mode-hook (lambda () (display-line-numbers-mode -1)))
-  (pdf-tools-install :no-query))
+  )
+(add-hook 'pdf-view-mode-hook (lambda () (display-line-numbers-mode -1)))
 
 ;; cdlatex
 (use-package cdlatex :ensure t
@@ -1179,7 +1224,7 @@ using this command."
   (setq cdlatex-use-dollar-to-ensure-math nil)
   :hook (org-mode . turn-on-org-cdlatex)
   :bind (:map org-mode-map
-	      ("C-c D" . (lambda () (interactive (cdlatex-dollar t)))))
+              ("C-c D" . (lambda () (interactive (cdlatex-dollar t)))))
 
   ;; "*b" (lambda () (interactive)
   )
@@ -1195,7 +1240,7 @@ using this command."
 ;; Org Mode
 (use-package org
   :hook ((org-mode . visual-line-mode)
-	 (org-mode . org-indent-mode))
+         (org-mode . org-indent-mode))
   :defer t
   :custom
   (org-src-fontify-natively t)
@@ -1211,7 +1256,7 @@ using this command."
   (org-fold-catch-invisible-edits 'show)
 
   :bind (:map org-mode-map
-	      ("C-c d" . TeX-insert-dollar))
+              ("C-c d" . TeX-insert-dollar))
   )
 
 (use-package org-appear :ensure t
@@ -1249,6 +1294,7 @@ using this command."
 
 
 (use-package org-download
+  :disabled
   :ensure t
   :custom
   (org-download-method 'directory)
@@ -1263,12 +1309,12 @@ using this command."
 
   :hook (dired-mode . org-download-enable)
   :bind (:map org-mode-map
-	      ("C-c Y" . org-download-yank)
-	      ("C-c y" . org-download-screenshot)))
+              ("C-c Y" . org-download-yank)
+              ("C-c y" . org-download-screenshot)))
 
 (use-package org-auctex
   :ensure (:type git :host github :repo
-		 "karthink/org-auctex")
+                 "karthink/org-auctex")
   :after tex
   :hook (org-mode . org-auctex-mode))
 
@@ -1332,8 +1378,8 @@ using this command."
 
   (when (eq system-type 'windows-nt)
     (setq denote-directory (expand-file-name
-			    "~/../../OneDrive/Documents/00-Schoolwork/Denote/"
-			    )))
+                            "~/../../OneDrive/Documents/00-Schoolwork/Denote/"
+                            )))
 
   (setq denote-save-buffers nil)
   (setq denote-known-keywords '("us-history-1865" "discrete" "data-management-and-analysis" "software-engineering"))
@@ -1353,15 +1399,15 @@ using this command."
   :ensure t
   ;; Bind those to some key for your convenience.
   :commands ( denote-journal-new-entry
-	      denote-journal-new-or-existing-entry
-	      denote-journal-link-or-create-entry )
+              denote-journal-new-or-existing-entry
+              denote-journal-link-or-create-entry )
   :bind ()
   :hook (calendar-mode . denote-journal-calendar-mode)
   :config
   ;; Use the "journal" subdirectory of the `denote-directory'.  Set this
   ;; to nil to use the `denote-directory' instead.
   (setq denote-journal-directory
-	(expand-file-name "journal" denote-directory))
+        (expand-file-name "journal" denote-directory))
   ;; Default keyword for new journal entries. It can also be a list of
   ;; strings.
   (setq denote-journal-keyword "journal")
@@ -1372,21 +1418,21 @@ using this command."
   :ensure t
   ;; Bind these commands to key bindings of your choice.
   :commands ( denote-silo-create-note
-	      denote-silo-open-or-create
-	      denote-silo-select-silo-then-command
-	      denote-silo-dired
-	      denote-silo-cd )
+              denote-silo-open-or-create
+              denote-silo-select-silo-then-command
+              denote-silo-dired
+              denote-silo-cd )
   :config
   ;; Add your silos to this list.  By default, it only includes the
   ;; value of the variable `denote-directory'.
 
   (when (eq system-type 'windows-nt)
     (setq denote-silo-directories
-	  (list denote-directory
-		"~/../../OneDrive/Documents/02-Org/Denote/"
-		"~/../../OneDrive/Documents/00-Schoolwork/Denote/"
-		;; "~/../../OneDrive/Documents/02-Org/Journal/"
-		))))
+          (list denote-directory
+                "~/../../OneDrive/Documents/02-Org/Denote/"
+                "~/../../OneDrive/Documents/00-Schoolwork/Denote/"
+                ;; "~/../../OneDrive/Documents/02-Org/Journal/"
+                ))))
 
 (use-package consult-denote
   :ensure t
@@ -1408,8 +1454,7 @@ using this command."
 
 ;;; dape
 (use-package dape
-  :unless (eq system-type 'windows-nt)
-  ;; :defer t
+  :commands (dape)
   :ensure t
   ;; refer to evil-collection binds
 
@@ -1421,7 +1466,7 @@ using this command."
   ;; Save breakpoints on quit
   :hook (kill-emacs . dape-breakpoint-save)
   ;; Load breakpoints on startup
-  :hook (elpaca-after-init . dape-breakpoint-load)
+  ;; :hook (elpaca-after-init . dape-breakpoint-load)
   :custom
   ;; Turn on global bindings for setting breakpoints with mouse
   (dape-breakpoint-global-mode +1)
@@ -1458,99 +1503,99 @@ using this command."
   :defer t
   ;; refer to evil-collection bindings
   :hook ((python-ts-mode
-	  c++-ts-mode
-	  c-ts-mode
-	  cmake-ts-mode
-	  bash-ts-mode
-	  yaml-ts-mode
-	  nix-ts-mode
-	  go-ts-mode
-	  go-mod-ts-mode)
-	 . eglot-ensure)
+          c++-ts-mode
+          c-ts-mode
+          cmake-ts-mode
+          bash-ts-mode
+          yaml-ts-mode
+          nix-ts-mode
+          go-ts-mode
+          go-mod-ts-mode)
+         . eglot-ensure)
   :hook (
-	 (python-base-mode c++-mode c-mode cmake-mode bash-mode yaml-mode nix-mode go-mode
-			   dockerfile-mode)
-	 . eglot-ensure)
+         (python-base-mode c++-mode c-mode cmake-mode bash-mode yaml-mode nix-mode go-mode
+                           dockerfile-mode)
+         . eglot-ensure)
   :hook ((LaTeX-mode) . eglot-ensure)
   :hook (((html-mode html-ts-mode) . eglot-ensure) ; start eglot for html files
-	 ((css-mode css-ts-mode) . eglot-ensure)   ; start eglot for css files
-	 ((js-mode js-ts-mode) . eglot-ensure)    ; start eglot for js files
-	 ((rjsx-mode rjsx-ts-mode) . eglot-ensure) ; start eglot for React/JSX files
-	 ((typescript-mode typescript-ts-mode) . eglot-ensure)) ; start eglot for ts files
+         ((css-mode css-ts-mode) . eglot-ensure)   ; start eglot for css files
+         ((js-mode js-ts-mode) . eglot-ensure)    ; start eglot for js files
+         ((rjsx-mode rjsx-ts-mode) . eglot-ensure) ; start eglot for React/JSX files
+         ((typescript-mode typescript-ts-mode) . eglot-ensure)) ; start eglot for ts files
   :bind (:map eglot-mode-map
-	      :prefix-map eglot-mode-keymap
-	      :prefix "C-c l"
-	      ("a" . eglot-code-actions)
-	      ("f" . eglot-format)
-	      ("r" . eglot-rename)
-	      ("i" . eglot-code-action-organize-imports)
-	      ("s" . eglot-shutdown)
-	      ("S" . eglot-shutdown-all)
-	      )
+              :prefix-map eglot-mode-keymap
+              :prefix "C-c l"
+              ("a" . eglot-code-actions)
+              ("f" . eglot-format)
+              ("r" . eglot-rename)
+              ("i" . eglot-code-action-organize-imports)
+              ("s" . eglot-shutdown)
+              ("S" . eglot-shutdown-all)
+              )
   :config
   (add-to-list 'eglot-server-programs
-	       '((c-or-c++-mode c-or-c++-ts-mode) . ("clangd" "-j=24"
-						     "--log=error"
-						     "--malloc-trim"
-						     "--background-index"
-						     "--clang-tidy"
-						     "--cross-file-rename"
-						     "--completion-style=detailed"
-						     "--pch-storage=memory"
-						     "--header-insertion=never"
-						     "--header-insertion-decorators=0"))
-	       '(python-base-mode . ("basedpyright-langserver" "--stdio"))
+               '((c-or-c++-mode c-or-c++-ts-mode) . ("clangd" "-j=24"
+                                                     "--log=error"
+                                                     "--malloc-trim"
+                                                     "--background-index"
+                                                     "--clang-tidy"
+                                                     "--cross-file-rename"
+                                                     "--completion-style=detailed"
+                                                     "--pch-storage=memory"
+                                                     "--header-insertion=never"
+                                                     "--header-insertion-decorators=0"))
+               '(python-base-mode . ("basedpyright-langserver" "--stdio"))
 
-	       ;;; sql
-	       ;; '(sql-mode . ("postgres-lsp" "server"))
-	       )
-
-  (add-to-list 'eglot-server-programs
-	       '(sql-mode . ("postgres-lsp" "server")))
+           ;;; sql
+               ;; '(sql-mode . ("postgres-lsp" "server"))
+               )
 
   (add-to-list 'eglot-server-programs
-		       ;;;  harper-ls
-	       ;; '((english-prose-mode :language-id "plaintext") . ("harper-ls" "--stdio"))
-	       '((org-mode :language-id "org") . ("harper-ls" "--stdio"))
-	       ;; '((markdown-mode :language-id "markdown") . ("harper-ls" "--stdio")))
-	       )
+               '(sql-mode . ("postgres-lsp" "server")))
+
+  (add-to-list 'eglot-server-programs
+               ;;;  harper-ls
+               ;; '((english-prose-mode :language-id "plaintext") . ("harper-ls" "--stdio"))
+               '((org-mode :language-id "org") . ("harper-ls" "--stdio"))
+               ;; '((markdown-mode :language-id "markdown") . ("harper-ls" "--stdio")))
+               )
 
   (setq-default eglot-workspace-configuration
-		'(:harper-ls (:userDictPath ""
-					    :workspaceDictPath ""
-					    :fileDictPath ""
-					    :linters (:SpellCheck t
-								  :SpelledNumbers :json-false
-								  :AnA t
-								  :SentenceCapitalization t
-								  :UnclosedQuotes t
-								  :WrongQuotes :json-false
-								  :LongSentences t
-								  :RepeatedWords t
-								  :Spaces t
-								  :Matcher t
-								  :CorrectNumberSuffix t)
-					    :codeActions (:ForceStable :json-false)
-					    :markdown (:IgnoreLinkTitle :json-false)
-					    :diagnosticSeverity "hint"
-					    :isolateEnglish :json-false
-					    :dialect "Canadian"
-					    :maxFileLength 120000
-					    :ignoredLintsPath ""
-					    :excludePatterns [])
-			     :basedpyright (:typeCheckingMode "recommended")
-			     :basedpyright.analysis (
-						     :diagnosticSeverityOverrides
-						     (:reportUnusedCallResult "none")
-						     :inlayHints (:callArgumentNames :json-false)
-						     )
-			     :gopls (:usePlaceholders t :staticcheck t)
-			     )))
+                '(:harper-ls (:userDictPath ""
+                                            :workspaceDictPath ""
+                                            :fileDictPath ""
+                                            :linters (:SpellCheck t
+                                                                  :SpelledNumbers :json-false
+                                                                  :AnA t
+                                                                  :SentenceCapitalization t
+                                                                  :UnclosedQuotes t
+                                                                  :WrongQuotes :json-false
+                                                                  :LongSentences t
+                                                                  :RepeatedWords t
+                                                                  :Spaces t
+                                                                  :Matcher t
+                                                                  :CorrectNumberSuffix t)
+                                            :codeActions (:ForceStable :json-false)
+                                            :markdown (:IgnoreLinkTitle :json-false)
+                                            :diagnosticSeverity "hint"
+                                            :isolateEnglish :json-false
+                                            :dialect "Canadian"
+                                            :maxFileLength 120000
+                                            :ignoredLintsPath ""
+                                            :excludePatterns [])
+                             :basedpyright (:typeCheckingMode "recommended")
+                             :basedpyright.analysis (
+                                                     :diagnosticSeverityOverrides
+                                                     (:reportUnusedCallResult "none")
+                                                     :inlayHints (:callArgumentNames :json-false)
+                                                     )
+                             :gopls (:usePlaceholders t :staticcheck t)
+                             )))
 
 (use-package eglot-booster
   :unless (eq system-type 'windows-nt)
   :ensure (:host github
-		 :repo "jdtsmith/eglot-booster")
+                 :repo "jdtsmith/eglot-booster")
   :config
   (setq eglot-booster-mode t)
   (setq eglot-booster-io-only t))
@@ -1579,7 +1624,7 @@ using this command."
   :hook ((vue-ts-mode . sgml-electric-tag-pair-mode)
          ;; (vue-ts-mode . mason-setup-paths)
          (vue-ts-mode . eglot-ensure)
-	 )
+         )
   :bind (:map vue-ts-mode-map
               ("C-c C-t" . vue-ts-mode-element-transpose)
               ("C-c C-w" . vue-ts-mode-attributes-toggle-wrap)
@@ -1617,7 +1662,7 @@ using this command."
   :unless (eq system-type 'windows-nt) )
 
 (use-package pgmacs :defer t
-  :unless (eq system-type 'windows-nt) 
+  :unless (eq system-type 'windows-nt)
   :commands (pgmacs pgmacs-open-uri pgmacs-open-string)
   :requires pg
   :ensure (pgmacs :host github :repo "emarsden/pgmacs"))
@@ -1629,76 +1674,78 @@ using this command."
   :hook (org-mode . aas-activate-for-major-mode)
   :config
   ;; easy emoji entry in text mode.
-  (aas-set-snippets 'text-mode
-    ":-)" "??"
-    "8-)" "??"
-    ":rofl" "??"
-    ":lol" "??"
-    "<3" "??"
-    ":eyes" "??"
-    ":dragon" "??"
-    ":fire" "??"
-    ":hole" "???"
-    ":flush" "??"
-    ":wow" "??"))
+
+  ;; (aas-set-snippets 'text-mode
+  ;;   ":-)" "??"
+  ;;   "8-)" "??"
+  ;;   ":rofl" "??"
+  ;;   ":lol" "??"
+  ;;   "<3" "??"
+  ;;   ":eyes" "??"
+  ;;   ":dragon" "??"
+  ;;   ":fire" "??"
+  ;;   ":hole" "???"
+  ;;   ":flush" "??"
+  ;;   ":wow" "??")
+  )
 
 (use-package laas :ensure t
   ;; disables accent snippets - things like 'l (which expands to \textsl{}) end up being very disruptive in practice.
   :init (setq laas-accent-snippets nil)
   :hook ((LaTeX-mode . laas-mode)
-	 (org-mode . laas-mode))
+         (org-mode . laas-mode))
   :config
   (aas-set-snippets 'laas-mode
-    ;; I need to make sure not to accidentally trigger the following, so I should only use impossible (or extremely rare) bigrams/trigrams.
-    ;; "*b" (lambda () (interactive)
-    ;;        (yas-expand-snippet "\\textbf{$1}$0"))
-    ;; "*i" (lambda () (interactive)
-    ;;     (yas-expand-snippet "\\textit{$1}$0"))
-    "mx" (lambda () (interactive)
-	   (yas-expand-snippet "\\\\($1\\\\)$0"))
-    "mq" (lambda () (interactive)
-	   (yas-expand-snippet "\\[$1\\]$0"))
-    ;; "*I" (lambda () (interactive)
-    ;;      (yas-expand-snippet "\\begin{enumerate}\n$>\\item $0\n\\end{enumerate}"))
-    ;; "*e" (lambda () (interactive)
-    ;;      (yas-expand-snippet "\\begin{exe}\n$>\\ex $0\n\\end{exe}"))
-    ;; "*f" (lambda () (interactive)
-    ;;      (yas-expand-snippet "\\begin{forest}\n[{$1}\n[{$2}]\n[{$0}]\n]\n\\end{forest}"))
-    "*\"" (lambda () (interactive)
-	    (yas-expand-snippet "\\enquote{$1}$0"))
-    :cond #'texmathp ; expand only while in math
-    "Olon" "O(n \\log n)"
-    ";:" "\\coloneq"
-    ";;N" "\\mathbb{N}"
-    ";T" "\\top"
-    ";B" "\\bot"
-    ";;x" "\\times"
-    ";;v" "\\veebar"
-    ";;u" "\\cup"
-    ";;{" "\\subseteq"
-    ";D" "\\Diamond"
-    ";;b" "\\Box"
-    ;; bind to functions!
-    "sum" (lambda () (interactive)
-	    (yas-expand-snippet "\\sum_{$1}^{$2} $0"))
-    "grandu" (lambda () (interactive)
-	       (yas-expand-snippet "\\bigcup\limits_{$1} $0"))
-    "Span" (lambda () (interactive)
-	     (yas-expand-snippet "\\Span($1)$0"))
-    "lam" (lambda () (interactive)
-	    (yas-expand-snippet "\\lambda $1_{$2}\\,.\\,$0"))
-    ;; "set" (lambda () (interactive)
-    ;;           (yas-expand-snippet "\\set{ $1 | $2} $0"))
-    "txt" (lambda () (interactive)
-	    (yas-expand-snippet "\\text{$1} $0"))
-    ";;o" (lambda () (interactive)
-	    (yas-expand-snippet "\\oplus"))
-    ;; "ev" (lambda () (interactive)
-    ;;             (yas-expand-snippet "\\left\\llbracket$3\\right\\rrbracket^$1_$2 $3"))
-    ;; clash with event type sigs
-    ;; add accent snippets
-    :cond #'laas-object-on-left-condition
-    "qq" (lambda () (interactive) (laas-wrap-previous-object "sqrt"))))
+                    ;; I need to make sure not to accidentally trigger the following, so I should only use impossible (or extremely rare) bigrams/trigrams.
+                    ;; "*b" (lambda () (interactive)
+                    ;;        (yas-expand-snippet "\\textbf{$1}$0"))
+                    ;; "*i" (lambda () (interactive)
+                    ;;     (yas-expand-snippet "\\textit{$1}$0"))
+                    "mx" (lambda () (interactive)
+                           (yas-expand-snippet "\\\\($1\\\\)$0"))
+                    "mq" (lambda () (interactive)
+                           (yas-expand-snippet "\\[$1\\]$0"))
+                    ;; "*I" (lambda () (interactive)
+                    ;;      (yas-expand-snippet "\\begin{enumerate}\n$>\\item $0\n\\end{enumerate}"))
+                    ;; "*e" (lambda () (interactive)
+                    ;;      (yas-expand-snippet "\\begin{exe}\n$>\\ex $0\n\\end{exe}"))
+                    ;; "*f" (lambda () (interactive)
+                    ;;      (yas-expand-snippet "\\begin{forest}\n[{$1}\n[{$2}]\n[{$0}]\n]\n\\end{forest}"))
+                    "*\"" (lambda () (interactive)
+                            (yas-expand-snippet "\\enquote{$1}$0"))
+                    :cond #'texmathp ; expand only while in math
+                    "Olon" "O(n \\log n)"
+                    ";:" "\\coloneq"
+                    ";;N" "\\mathbb{N}"
+                    ";T" "\\top"
+                    ";B" "\\bot"
+                    ";;x" "\\times"
+                    ";;v" "\\veebar"
+                    ";;u" "\\cup"
+                    ";;{" "\\subseteq"
+                    ";D" "\\Diamond"
+                    ";;b" "\\Box"
+                    ;; bind to functions!
+                    "sum" (lambda () (interactive)
+                            (yas-expand-snippet "\\sum_{$1}^{$2} $0"))
+                    "grandu" (lambda () (interactive)
+                               (yas-expand-snippet "\\bigcup\limits_{$1} $0"))
+                    "Span" (lambda () (interactive)
+                             (yas-expand-snippet "\\Span($1)$0"))
+                    "lam" (lambda () (interactive)
+                            (yas-expand-snippet "\\lambda $1_{$2}\\,.\\,$0"))
+                    ;; "set" (lambda () (interactive)
+                    ;;           (yas-expand-snippet "\\set{ $1 | $2} $0"))
+                    "txt" (lambda () (interactive)
+                            (yas-expand-snippet "\\text{$1} $0"))
+                    ";;o" (lambda () (interactive)
+                            (yas-expand-snippet "\\oplus"))
+                    ;; "ev" (lambda () (interactive)
+                    ;;             (yas-expand-snippet "\\left\\llbracket$3\\right\\rrbracket^$1_$2 $3"))
+                    ;; clash with event type sigs
+                    ;; add accent snippets
+                    :cond #'laas-object-on-left-condition
+                    "qq" (lambda () (interactive) (laas-wrap-previous-object "sqrt"))))
 
 (use-package yasnippet :ensure t
   :hook (prog-mode . yas-minor-mode)
@@ -1714,13 +1761,13 @@ using this command."
 
 (use-package tempel :ensure t
   :bind (("M-+" . tempel-complete) ;; Alternative tempel-expand
-	 ("M-*" . tempel-insert))
+         ("M-*" . tempel-insert))
   ;; :general
   ;; ("M-p +" 'tempel-complete) ;; M-p completion prefix; see `cape'
   ;; (my/leader-keys
   ;;   "ti" '(tempel-insert :wk "tempel insert"))
   ;; (:keymaps 'tempel-map
-  ;;	    "TAB" 'tempel-next) ;; progress through fields via `TAB'
+  ;;        "TAB" 'tempel-next) ;; progress through fields via `TAB'
   :init
   (defun tempel-setup-capf ()
     (add-hook 'completion-at-point-functions #'tempel-expand))
@@ -1806,31 +1853,31 @@ using this command."
 
 (use-package casual-suite :ensure t
   :bind (
-	 ;; ("M-g" . casual-avy-tmenu)
-	 ;; ("C-o" . casual-editkit-main-tmenu)
-	 :map calc-mode-map
-	 ("C-o" . casual-calc-tmenu)
-	 :map dired-mode-map
-	 ("C-o" . casual-dired-tmenu)
-	 :map isearch-mode-map
-	 ("C-o" . casual-isearch-tmenu)
-	 :map ibuffer-mode-map
-	 ("C-o" . casual-ibuffer-tmenu)
-	 ("F" . casual-ibuffer-filter-tmenu)
-	 ("s" . casual-ibuffer-sortby-tmenu)
-	 :map Info-mode-map
-	 ("C-o" . casual-info-tmenu)
-	 :map reb-mode-map
-	 ("C-o" . casual-re-builder-tmenu)
-	 :map reb-lisp-mode-map
-	 ("C-o" . casual-re-builder-tmenu)
-	 :map bookmark-bmenu-mode-map
-	 ("C-o" . casual-bookmarks-tmenu)
-	 :map org-agenda-mode-map
-	 ("C-o" . casual-agenda-tmenu)
-	 :map symbol-overlay-map
-	 ("C-o" . casual-symbol-overlay-tmenu)
-	 ))
+         ;; ("M-g" . casual-avy-tmenu)
+         ;; ("C-o" . casual-editkit-main-tmenu)
+         :map calc-mode-map
+         ("C-o" . casual-calc-tmenu)
+         :map dired-mode-map
+         ("C-o" . casual-dired-tmenu)
+         :map isearch-mode-map
+         ("C-o" . casual-isearch-tmenu)
+         :map ibuffer-mode-map
+         ("C-o" . casual-ibuffer-tmenu)
+         ("F" . casual-ibuffer-filter-tmenu)
+         ("s" . casual-ibuffer-sortby-tmenu)
+         :map Info-mode-map
+         ("C-o" . casual-info-tmenu)
+         :map reb-mode-map
+         ("C-o" . casual-re-builder-tmenu)
+         :map reb-lisp-mode-map
+         ("C-o" . casual-re-builder-tmenu)
+         :map bookmark-bmenu-mode-map
+         ("C-o" . casual-bookmarks-tmenu)
+         :map org-agenda-mode-map
+         ("C-o" . casual-agenda-tmenu)
+         :map symbol-overlay-map
+         ("C-o" . casual-symbol-overlay-tmenu)
+         ))
 
 
 ;; :config
@@ -1866,11 +1913,11 @@ using this command."
   (setq magit-define-global-key-bindings 'reccomended )
 
   :bind (("C-x g" . magit-status)
-	 ("C-x M-g" . magit-dispatch)
-	 ("C-c g" . magit-dispatch)
-	 ("C-c f" . magit-file-dispatch)
-	 :map project-prefix-map
-	 ("A-g" . magit-project-status))
+         ("C-x M-g" . magit-dispatch)
+         ("C-c g" . magit-dispatch)
+         ("C-c f" . magit-file-dispatch)
+         :map project-prefix-map
+         ("A-g" . magit-project-status))
   )
 
 
@@ -1892,8 +1939,8 @@ using this command."
 
   (when (eq system-type 'windows-nt)
     (setq ispell-hunspell-dict-paths-alist
-	  '(("en_US" "~/.emacs.d/hunspell/en_US.aff")
-	    ("en_CA" "~/.emacs.d/hunspell/en_CA.aff"))))
+          '(("en_US" "~/.emacs.d/hunspell/en_US.aff")
+            ("en_CA" "~/.emacs.d/hunspell/en_CA.aff"))))
 
   :custom
   (ispell-local-dictionary "en_CA")
@@ -1907,17 +1954,19 @@ using this command."
 ;; jinx
 (use-package jinx :ensure t
   ;; :disabled
+  :custom
+  (jinx-languages "en_CA")
   :hook (elpaca-after-init . global-jinx-mode)
   :bind (("M-$" . jinx-correct)
-	 ("C-M-$" . jinx-languages)))
+         ("C-M-$" . jinx-languages)))
 
 ;; flyspell
 
 (use-package flyspell :ensure nil
   :disabled
   :hook ((text-mode . flyspell-mode)
-	 ;; (prog-mode . flyspell-prog-mode)
-	 )
+         ;; (prog-mode . flyspell-prog-mode)
+         )
   ;; :config
   ;; (add-hook 'text-mode-hook 'flyspell-mode)
   ;; (add-hook 'prog-mode-hook 'flyspell-prog-mode)
@@ -1948,7 +1997,9 @@ using this command."
   :hook (dired-mode . auto-revert-mode)
   :custom
   ;; -a: all files, -l: long format, -h: human-readable sizes, -v: natural sort
-  (dired-listing-switches "-agho --group-directories-first")
+  ;; (dired-listing-switches "-lagho --group-directories-first")
+  (dired-listing-switches "-lA --human-readable --group-directories-first --no-group")
+
   (dired-recursive-copies 'always)
   (dired-create-destination-dirs 'ask)
   (dired-make-directory-clickable t)
@@ -1958,6 +2009,7 @@ using this command."
   (dired-dwim-target t))
 
 (use-package dired-x
+  ;; :disabled
   :ensure nil
   :after dired
   :config
@@ -1966,22 +2018,67 @@ using this command."
 (use-package dired-rsync :ensure t
   :after dired
   :bind (:map dired-mode-map
-	      ("C-c C-r" . dired-rsync)))
+              ("C-c C-r" . dired-rsync)))
 
 (use-package dired-rsync-transient
   :after dired
   :bind (:map dired-mode-map
-	      ("C-c C-x" . dired-rsync-transient)))
+              ("C-c C-x" . dired-rsync-transient)))
 
 
 ;; Additional syntax highlighting for dired
-(use-package diredfl :ensure t
+(use-package diredfl
+  :ensure t
   :hook
   ((dired-mode . diredfl-mode)
    ;; highlight parent and directory preview as well
    (dirvish-directory-view-mode . diredfl-mode))
   :config
   (set-face-attribute 'diredfl-dir-name nil :bold t))
+
+(use-package dirvish
+  :ensure t
+  :bind (:map dirvish-mode-map
+              ;; left click for expand/collapse dir or open file
+              ("<mouse-1>" . dirvish-subtree-toggle-or-open)
+              ;; middle click for opening file / entering dir in other window
+              ("<mouse-2>" . dired-mouse-find-file-other-window)
+              ;; right click for opening file / entering dir
+              ("<mouse-3>" . dired-mouse-find-file)
+              ([remap dired-sort-toggle-or-edit] . dirvish-quicksort)
+              ([remap dired-do-redisplay] . dirvish-ls-switches-menu)
+              ([remap dired-do-copy] . dirvish-yank-menu)
+              ("?"   . dirvish-dispatch)
+              ("q"   . dirvish-quit)
+              ("a"   . dirvish-quick-access)
+              ("f"   . dirvish-file-info-menu)
+              ("x"   . dired-do-delete)
+              ("X"   . dired-do-flagged-delete)
+              ("y"   . dirvish-yank-menu)
+              ("s"   . dirvish-quicksort)
+              ("TAB" . dirvish-subtree-toggle)
+              ("M-t" . dirvish-layout-toggle)
+              ("M-b" . dirvish-history-go-backward)
+              ("M-f" . dirvish-history-go-forward)
+              ("M-n" . dirvish-narrow)
+              ("M-m" . dirvish-mark-menu)
+              ("M-s" . dirvish-setup-menu)
+              ("M-e" . dirvish-emerge-menu))
+  :bind ("C-c f" . dirvish-fd)
+  ;; :config
+  :init
+  (dirvish-override-dired-mode 1)
+  (dirvish-peek-mode 1)
+  (dirvish-side-follow-mode 1)
+
+  :custom
+  (dirvish-attributes
+   '(vc-state file-size git-msg subtree-state nerd-icons collapse file-time))
+
+  (dirvish-mode-line-format '(:left (sort symlink) :right (vc-info yank index)))
+  (dirvish-header-line-height '(25 . 35))
+  (dirvish-side-width 38)
+  (dirvish-header-line-format '(:left (path) :right (free-space))))
 
 ;;; TRAMP
 (use-package tramp
@@ -1991,16 +2088,16 @@ using this command."
   ;; (add-to-list 'tramp-remote-path 'tramp-own-remote-path)
 
   ;; (add-to-list 'tramp-connection-properties
-  ;; 	       (list (regexp-quote "/ssh:acer-hxia:")
-  ;; 		     "remote-shell" "/usr/bin/bash"))
+  ;;           (list (regexp-quote "/ssh:acer-hxia:")
+  ;;             "remote-shell" "/usr/bin/bash"))
 
   ;;; various perf improvements
   (setq remote-file-name-inhibit-locks t
-	tramp-use-scp-direct-remote-copying t
-	remote-file-name-inhibit-auto-save-visited t)
+        tramp-use-scp-direct-remote-copying t
+        remote-file-name-inhibit-auto-save-visited t)
 
   (setq tramp-copy-size-limit (* 1024 1024) ;; 1MB
-	tramp-verbose 2)
+        tramp-verbose 2)
 
   ;; (with-eval-after-load 'tramp
   (with-eval-after-load 'compile
@@ -2018,8 +2115,20 @@ using this command."
    '(:application tramp :protocol "ssh")
    'remote-direct-async-process)
 
+  (connection-local-set-profiles
+   '(:application tramp :protocol "sshx")
+   'remote-direct-async-process)
 
-  (setq tramp-direct-async-process t)
+  (connection-local-set-profiles
+   '(:application tramp :protocol "plink")
+   'remote-direct-async-process)
+
+  (connection-local-set-profiles
+   '(:application tramp :protocol "plinkx")
+   'remote-direct-async-process)
+
+
+  ;; (setq tramp-direct-async-process t)
 
   ;; (if (eq system-type 'windows-nt)
   ;;     (progn
@@ -2039,7 +2148,7 @@ using this command."
   ;;   )
 
   ;; Tips to speed up connections
-  (setq tramp-verbose 6)
+  (setq tramp-verbose 0)
   (setq tramp-chunksize 2000)
   (setq tramp-ssh-controlmaster-options nil)
   )
@@ -2049,23 +2158,23 @@ using this command."
 ;; (use-package vterm
 ;;   :unless (eq system-type 'windows-nt)
 ;;   :ensure (vterm :post-build
-;; 		 (progn
-;; 		   (setq vterm-always-compile-module t)
-;; 		   (require 'vterm)
-;; 		   ;;print compilation info for elpaca
-;; 		   (with-current-buffer (get-buffer-create vterm-install-buffer-name)
-;; 		     (goto-char (point-min))
-;; 		     (while (not (eobp))
-;; 		       (message "%S"
-;; 				(buffer-substring (line-beginning-position)
-;; 						  (line-end-position)))
-;; 		       (forward-line)))
-;; 		   (when-let* ((so (expand-file-name "./vterm-module.so"))
-;; 			       ((file-exists-p so)))
-;; 		     (make-symbolic-link
-;; 		      so (expand-file-name (file-name-nondirectory so)
-;; 					   "../../builds/vterm")
-;; 		      'ok-if-already-exists))))
+;;       (progn
+;;         (setq vterm-always-compile-module t)
+;;         (require 'vterm)
+;;         ;;print compilation info for elpaca
+;;         (with-current-buffer (get-buffer-create vterm-install-buffer-name)
+;;           (goto-char (point-min))
+;;           (while (not (eobp))
+;;             (message "%S"
+;;              (buffer-substring (line-beginning-position)
+;;                        (line-end-position)))
+;;             (forward-line)))
+;;         (when-let* ((so (expand-file-name "./vterm-module.so"))
+;;                 ((file-exists-p so)))
+;;           (make-symbolic-link
+;;            so (expand-file-name (file-name-nondirectory so)
+;;                     "../../builds/vterm")
+;;            'ok-if-already-exists))))
 ;;   :commands (vterm vterm-other-window)
 ;;   :hook (vterm-mode .  (lambda () (display-line-numbers-mode -1)))
 ;;   ;; :general
@@ -2133,15 +2242,15 @@ using this command."
   (indent-bars-no-descend-lists 'skip) ; prevent extra bars in nested lists + skip intermediate bars
   ;; SET EITHER NO_DESCEND_LISTS OR TS_WRAP, NOT BOTH!
   ;; (indent-bars-treesit-wrap '((python argument_list parameters
-  ;;				      list list_comprehension
-  ;;				      dictionary dictionary_comprehension
-  ;;				      parenthesized_expression subscript)
-  ;;			      (c argument_list parameter_list init_declarator parenthesized_expression)
-  ;;			      (toml table array comment)
-  ;;			      (yaml block_mapping_pair comment)
-  ;;			      ))
+  ;;                      list list_comprehension
+  ;;                      dictionary dictionary_comprehension
+  ;;                      parenthesized_expression subscript)
+  ;;                  (c argument_list parameter_list init_declarator parenthesized_expression)
+  ;;                  (toml table array comment)
+  ;;                  (yaml block_mapping_pair comment)
+  ;;                  ))
   (indent-bars-treesit-scope '((python function_definition class_definition for_statement
-				       if_statement with_statement while_statement)))
+                                       if_statement with_statement while_statement)))
   (indent-bars-treesit-ignore-blank-lines-types '("module")))
 
 (use-package editorconfig ;; enable integration with indent-bars
@@ -2154,7 +2263,7 @@ using this command."
   (dolist (_mode editorconfig-indentation-alist)
     (let ((_varlist (cdr _mode)))
       (setcdr _mode (append '((_ . oxcl/update-indent-bars-with-editorconfig))
-			    (if (listp _varlist) _varlist `(,_varlist))))))
+                            (if (listp _varlist) _varlist `(,_varlist))))))
   (editorconfig-mode 1))
 
 
@@ -2169,27 +2278,27 @@ using this command."
     "Install Tree-sitter grammars if they are absent."
     (interactive)
     (dolist (grammar
-	     ;; Note the version numbers. These are the versions that
-	     ;; are known to work with Combobulate *and* Emacs.
-	     '((css . ("https://github.com/tree-sitter/tree-sitter-css" "v0.20.0"))
-	       (go . ("https://github.com/tree-sitter/tree-sitter-go" "v0.20.0"))
-	       (html . ("https://github.com/tree-sitter/tree-sitter-html" "v0.20.1"))
-	       (javascript . ("https://github.com/tree-sitter/tree-sitter-javascript" "v0.20.1" "src"))
-	       (json . ("https://github.com/tree-sitter/tree-sitter-json" "v0.20.2"))
-	       (markdown . ("https://github.com/ikatyang/tree-sitter-markdown" "v0.7.1"))
-	       (python . ("https://github.com/tree-sitter/tree-sitter-python" "v0.20.4"))
-	       (rust . ("https://github.com/tree-sitter/tree-sitter-rust" "v0.21.2"))
-	       (toml . ("https://github.com/tree-sitter/tree-sitter-toml" "v0.5.1"))
-	       (tsx . ("https://github.com/tree-sitter/tree-sitter-typescript" "v0.20.3" "tsx/src"))
-	       (typescript . ("https://github.com/tree-sitter/tree-sitter-typescript" "v0.20.3" "typescript/src"))
-	       (yaml . ("https://github.com/ikatyang/tree-sitter-yaml" "v0.5.0"))
-	       (vue . ("https://github.com/ikatyang/tree-sitter-vue"))))
+             ;; Note the version numbers. These are the versions that
+             ;; are known to work with Combobulate *and* Emacs.
+             '((css . ("https://github.com/tree-sitter/tree-sitter-css" "v0.20.0"))
+               (go . ("https://github.com/tree-sitter/tree-sitter-go" "v0.20.0"))
+               (html . ("https://github.com/tree-sitter/tree-sitter-html" "v0.20.1"))
+               (javascript . ("https://github.com/tree-sitter/tree-sitter-javascript" "v0.20.1" "src"))
+               (json . ("https://github.com/tree-sitter/tree-sitter-json" "v0.20.2"))
+               (markdown . ("https://github.com/ikatyang/tree-sitter-markdown" "v0.7.1"))
+               (python . ("https://github.com/tree-sitter/tree-sitter-python" "v0.20.4"))
+               (rust . ("https://github.com/tree-sitter/tree-sitter-rust" "v0.21.2"))
+               (toml . ("https://github.com/tree-sitter/tree-sitter-toml" "v0.5.1"))
+               (tsx . ("https://github.com/tree-sitter/tree-sitter-typescript" "v0.20.3" "tsx/src"))
+               (typescript . ("https://github.com/tree-sitter/tree-sitter-typescript" "v0.20.3" "typescript/src"))
+               (yaml . ("https://github.com/ikatyang/tree-sitter-yaml" "v0.5.0"))
+               (vue . ("https://github.com/ikatyang/tree-sitter-vue"))))
       (add-to-list 'treesit-language-source-alist grammar)
       ;; Only install `grammar' if we don't already have it
       ;; installed. However, if you want to *update* a grammar then
       ;; this obviously prevents that from happening.
       (unless (treesit-language-available-p (car grammar))
-	(treesit-install-language-grammar (car grammar)))))
+        (treesit-install-language-grammar (car grammar)))))
 
   ;; Optional. Combobulate works in both xxxx-ts-modes and
   ;; non-ts-modes.
@@ -2201,19 +2310,19 @@ using this command."
   ;;;;treesit-auto  is supposed to handle this
   (if (treesit-available-p)
       (dolist (mapping
-	       '((python-mode . python-ts-mode)
-		 (css-mode . css-ts-mode)
-		 (typescript-mode . typescript-ts-mode)
-		 (js2-mode . js-ts-mode)
-		 (bash-mode . bash-ts-mode)
-		 (conf-toml-mode . toml-ts-mode)
-		 ;; (go-mode . go-ts-mode)
-		 (css-mode . css-ts-mode)
-		 (json-mode . json-ts-mode)
-		 (js-json-mode . json-ts-mode)
-		 (yaml-mode . yaml-ts-mode)
-		 ))
-	(add-to-list 'major-mode-remap-alist mapping))
+               '((python-mode . python-ts-mode)
+                 (css-mode . css-ts-mode)
+                 (typescript-mode . typescript-ts-mode)
+                 (js2-mode . js-ts-mode)
+                 (bash-mode . bash-ts-mode)
+                 (conf-toml-mode . toml-ts-mode)
+                 ;; (go-mode . go-ts-mode)
+                 (css-mode . css-ts-mode)
+                 (json-mode . json-ts-mode)
+                 (js-json-mode . json-ts-mode)
+                 (yaml-mode . yaml-ts-mode)
+                 ))
+        (add-to-list 'major-mode-remap-alist mapping))
     ;; (setq major-mode-remap-alist nil) ;; TODO: verify if this breaks anything
     )
 
@@ -2262,38 +2371,38 @@ using this command."
 
 ;;					   ;; (add-hook 'python-base-mode-hook
 ;;					   ;;		  (lambda ()
-;;					   ;;		    (setq-local python-shell-interpreter (pet-executable-find "python")
+;;					   ;;           (setq-local python-shell-interpreter (pet-executable-find "python")
 ;;					   ;;				python-shell-virtualenv-root (pet-virtualenv-root))
 
-;;					   ;;		    (pet-eglot-setup)
-;;					   ;;		    (eglot-ensure)
+;;					   ;;           (pet-eglot-setup)
+;;					   ;;           (eglot-ensure)
 
-;;					   ;;		    ;; (pet-flycheck-setup)
-;;					   ;;		    ;; (flycheck-mode)
+;;					   ;;           ;; (pet-flycheck-setup)
+;;					   ;;           ;; (flycheck-mode)
 
-;;					   ;;		    ;; (setq-local lsp-jedi-executable-command
-;;					   ;;		    ;;		 (pet-executable-find "jedi-language-server"))
+;;					   ;;           ;; (setq-local lsp-jedi-executable-command
+;;					   ;;           ;;		 (pet-executable-find "jedi-language-server"))
 
-;;					   ;;		    ;; (setq-local lsp-pyright-python-executable-cmd python-shell-interpreter
-;;					   ;;		    ;;		 lsp-pyright-venv-path python-shell-virtualenv-root)
+;;					   ;;           ;; (setq-local lsp-pyright-python-executable-cmd python-shell-interpreter
+;;					   ;;           ;;		 lsp-pyright-venv-path python-shell-virtualenv-root)
 
-;;					   ;;		    ;; (lsp)
+;;					   ;;           ;; (lsp)
 
-;;					   ;;		    (setq-local dap-python-executable python-shell-interpreter)
+;;					   ;;           (setq-local dap-python-executable python-shell-interpreter)
 
-;;					   ;;		    (setq-local python-pytest-executable (pet-executable-find "pytest"))
+;;					   ;;           (setq-local python-pytest-executable (pet-executable-find "pytest"))
 
-;;					   ;;		    (when-let ((ruff-executable (pet-executable-find "ruff")))
-;;					   ;;		      (setq-local ruff-format-command ruff-executable)
-;;					   ;;		      (ruff-format-on-save-mode))
+;;					   ;;           (when-let ((ruff-executable (pet-executable-find "ruff")))
+;;					   ;;             (setq-local ruff-format-command ruff-executable)
+;;					   ;;             (ruff-format-on-save-mode))
 
-;;					   ;;		    (when-let ((black-executable (pet-executable-find "black")))
-;;					   ;;		      (setq-local python-black-command black-executable)
-;;					   ;;		      (python-black-on-save-mode))
+;;					   ;;           (when-let ((black-executable (pet-executable-find "black")))
+;;					   ;;             (setq-local python-black-command black-executable)
+;;					   ;;             (python-black-on-save-mode))
 
-;;					   ;;		    (when-let ((isort-executable (pet-executable-find "isort")))
-;;					   ;;		      (setq-local python-isort-command isort-executable)
-;;					   ;;		      (python-isort-on-save-mode))))
+;;					   ;;           (when-let ((isort-executable (pet-executable-find "isort")))
+;;					   ;;             (setq-local python-isort-command isort-executable)
+;;					   ;;             (python-isort-on-save-mode))))
 ;;					   (add-hook 'python-base-mode-hook 'pet-mode -10)
 
 
@@ -2308,7 +2417,7 @@ using this command."
   :mode ("README\\.md\\'" . gfm-mode)
   :init (setq markdown-command "multimarkdown")
   :bind (:map markdown-mode-map
-	      ("C-c C-e" . markdown-do))
+              ("C-c C-e" . markdown-do))
   :hook (markdown-mode . visual-line-mode))
 
 (use-package websocket :ensure t)
@@ -2336,29 +2445,29 @@ using this command."
   ;;					 ("pandoc" "--to" "org" "--from" "ipynb" "--extract-media" "./ipynb-images/")
   ;;					 (lambda () #'org-mode)))
   :bind (:map code-cells-mode-map
-	      ("M-p" . code-cells-backward-cell)
-	      ("M-n" . code-cells-forward-cell)
-	      ("C-c C-c" . code-cells-eval)
-	      ([remap jupyter-eval-line-or-region] . code-cells-eval)
-	      ;; figure out how to make all this work with use-package later
-	      ;; ([remap evil-search-next] . (lambda () (code-cells-speed-key 'code-cells-forward-cell))) ;; n
-	      ;; ([remap evil-paste-after] .  (lambda () (code-cells-speed-key 'code-cells-backward-cell))) ;; p
-	      ;; ([remap evil-backward-word-begin] . (lambda () (code-cells-speed-key 'code-cells-eval-above))) ;; b
-	      ;; ([remap evil-forward-word-end] . (lambda () (code-cells-speed-key 'code-cells-eval))) ;; e
-	      ;; ([remap evil-jump-forward] . (lambda () (code-cells-speed-key 'outline-cycle))) ;; TAB
+              ("M-p" . code-cells-backward-cell)
+              ("M-n" . code-cells-forward-cell)
+              ("C-c C-c" . code-cells-eval)
+              ([remap jupyter-eval-line-or-region] . code-cells-eval)
+              ;; figure out how to make all this work with use-package later
+              ;; ([remap evil-search-next] . (lambda () (code-cells-speed-key 'code-cells-forward-cell))) ;; n
+              ;; ([remap evil-paste-after] .  (lambda () (code-cells-speed-key 'code-cells-backward-cell))) ;; p
+              ;; ([remap evil-backward-word-begin] . (lambda () (code-cells-speed-key 'code-cells-eval-above))) ;; b
+              ;; ([remap evil-forward-word-end] . (lambda () (code-cells-speed-key 'code-cells-eval))) ;; e
+              ;; ([remap evil-jump-forward] . (lambda () (code-cells-speed-key 'outline-cycle))) ;; TAB
 
-	      ;; ([remap evil-search-next] . (lambda () (interactive) (code-cells-speed-key 'code-cells-forward-cell))) ;; n
-	      ;; ([remap evil-paste-after] .  (lambda () (interactive)  (code-cells-speed-key 'code-cells-backward-cell))) ;; p
-	      ;; ([remap evil-backward-word-begin] . (lambda () (interactive)  (code-cells-speed-key 'code-cells-eval-above))) ;; b
-	      ;; ([remap evil-forward-word-end] . (lambda () (interactive)  (code-cells-speed-key 'code-cells-eval))) ;; e
-	      ;; ([remap evil-jump-forward] . (lambda () (interactive)  (code-cells-speed-key 'outline-cycle))) ;; TAB
+              ;; ([remap evil-search-next] . (lambda () (interactive) (code-cells-speed-key 'code-cells-forward-cell))) ;; n
+              ;; ([remap evil-paste-after] .  (lambda () (interactive)  (code-cells-speed-key 'code-cells-backward-cell))) ;; p
+              ;; ([remap evil-backward-word-begin] . (lambda () (interactive)  (code-cells-speed-key 'code-cells-eval-above))) ;; b
+              ;; ([remap evil-forward-word-end] . (lambda () (interactive)  (code-cells-speed-key 'code-cells-eval))) ;; e
+              ;; ([remap evil-jump-forward] . (lambda () (interactive)  (code-cells-speed-key 'outline-cycle))) ;; TAB
 
-	      ;; ([remap evil-search-next] . (code-cells-speed-key 'code-cells-forward-cell)) ;; n
-	      ;; ([remap evil-paste-after] . (code-cells-speed-key 'code-cells-backward-cell)) ;; p
-	      ;; ([remap evil-backward-word-begin] . (code-cells-speed-key 'code-cells-eval-above)) ;; b
-	      ;; ([remap evil-forward-word-end] . (code-cells-speed-key 'code-cells-eval)) ;; e
-	      ;; ([remap evil-jump-forward] . (code-cells-speed-key 'outline-cycle)) ;; TAB
-	      ))
+              ;; ([remap evil-search-next] . (code-cells-speed-key 'code-cells-forward-cell)) ;; n
+              ;; ([remap evil-paste-after] . (code-cells-speed-key 'code-cells-backward-cell)) ;; p
+              ;; ([remap evil-backward-word-begin] . (code-cells-speed-key 'code-cells-eval-above)) ;; b
+              ;; ([remap evil-forward-word-end] . (code-cells-speed-key 'code-cells-eval)) ;; e
+              ;; ([remap evil-jump-forward] . (code-cells-speed-key 'outline-cycle)) ;; TAB
+              ))
 
 
 (use-package treesit-auto
@@ -2379,15 +2488,15 @@ using this command."
   :hook
   (go-ts-mode . eglot-ensure)
   (go-ts-mode . (lambda ()
-		  (add-hook 'before-save-hook #'eglot-format-buffer t t)
-		  (add-hook 'before-save-hook #'eglot-code-action-organize-imports t t)))
+                  (add-hook 'before-save-hook #'eglot-format-buffer t t)
+                  (add-hook 'before-save-hook #'eglot-code-action-organize-imports t t)))
   :mode (("\\.go\\'" . go-ts-mode)
-	 ("/go\\.mod\\'" . go-mod-ts-mode))
+         ("/go\\.mod\\'" . go-mod-ts-mode))
   :init
   (add-to-list 'treesit-language-source-alist
-	       '(go "https://github.com/tree-sitter/tree-sitter-go"))
+               '(go "https://github.com/tree-sitter/tree-sitter-go"))
   (add-to-list 'treesit-language-source-alist
-	       '(gomod "https://github.com/camdencheek/tree-sitter-go-mod"))
+               '(gomod "https://github.com/camdencheek/tree-sitter-go-mod"))
   ;; (dolist (lang '(go gomod)) (treesit-install-language-grammar lang))
   ;; (add-to-list 'major-mode-remap-alist '(go-mode . go-ts-mode))
   ;; (add-to-list 'major-mode-remap-alist '(go-mod-mode . go-mod-ts-mode))
@@ -2437,7 +2546,6 @@ using this command."
   )
 
 (use-package ultra-scroll
-  :unless (eq system-type 'windows-nt)
   :ensure t
   :config
   (ultra-scroll-mode 1)
