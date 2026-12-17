@@ -2361,10 +2361,6 @@ using this command."
   ;;   :load-path ("path-to-git-checkout-of-combobulate"))
   )
 
-(use-package cmake-mode
-  :unless (eq system-type 'windows-nt)
-  :ensure t)
-
 (use-package nix-mode
   :unless (eq system-type 'windows-nt)
   :ensure t
