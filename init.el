@@ -269,13 +269,11 @@ using this command."
 
   (setq create-lockfiles nil) ;; no need to create lockfiles
 
-  ;; note: do not enable utf-8 on Windows
-  ;; https://www.reddit.com/r/emacs/comments/siuvpu/comment/hvergqr/
-
-  ;; (set-charset-priority 'unicode) ;; utf8 everywhere
-  ;; (set-language-environment "UTF-8")
-  ;; (setq-default buffer-file-coding-system 'utf-8-unix)
-  ;; (prefer-coding-system 'utf-8-unix)
+  ;; Use UTF-8 for file contents, with platform-native line endings for local
+  ;; files: CRLF/DOS on Windows, LF/Unix elsewhere.
+  ;; TRAMP files are forced to `utf-8-unix' in the TRAMP section below.
+  (setq-default buffer-file-coding-system
+                (if (eq system-type 'windows-nt) 'utf-8-dos 'utf-8-unix))
 
   (setq custom-safe-themes t)            ; trust installed themes
   (setq enable-local-variables t)        ; prompt before applying unsafe local variables
@@ -713,11 +711,6 @@ using this command."
   (advice-add 'eglot-completion-at-point :around #'cape-wrap-buster)
   (advice-add 'eglot-completion-at-point :around #'cape-wrap-noninterruptible)
   )
-
-(use-package corfu-terminal :ensure t
-  :unless (display-graphic-p)
-  :config
-  (corfu-terminal-mode +1))
 
 (use-package cape
   :ensure t
@@ -2166,6 +2159,11 @@ using this command."
   (setq tramp-verbose 0)
   (setq tramp-chunksize 2000)
   (setq tramp-ssh-controlmaster-options nil)
+
+  ;; Always use UTF-8 with Unix (LF) line endings for TRAMP files, regardless
+  ;; of the local platform's default coding system.
+  (add-to-list 'file-coding-system-alist
+               `(,tramp-file-name-regexp . utf-8-unix))
   )
 
 ;; declare linux specific packages here
