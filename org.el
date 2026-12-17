@@ -27,6 +27,9 @@
   ;; syntax highlighting with minted (requires minted in miktex)
   (add-to-list 'org-latex-packages-alist '("" "minted" nil))
   (setopt org-latex-src-block-backend 'minted)
+  (setq org-latex-pdf-process
+        '("latexmk -f -pdf -interaction=nonstopmode -output-directory=%o %f"
+          "latexmk -c -output-directory=%o %f"))
 
   )
 

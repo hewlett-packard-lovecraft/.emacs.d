@@ -1,9 +1,13 @@
+;;; -*- lexical-binding: t -*-
 ;;; init.el --- Howard's  configuration  -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;; A basic config for editing Org files and LaTeX. Works on Windows.
 ;;
 ;;; Code:
+
+(when custom-file
+  (load custom-file 'noerror))
 
 ;; define custom functions early on so they still work if something breaks
 (defun initel()
@@ -59,9 +63,7 @@ using this command."
 
 ;; set settings before
 (when (eq system-type 'windows-nt)
-  (setq elpaca-queue-limit 12)
-  (setq native-comp-async-jobs-number (num-processors))
-  )
+  (setq elpaca-queue-limit 12))
 
 
 ;; elpaca installer
@@ -129,7 +131,7 @@ using this command."
   (setq save-interprogram-paste-before-kill 1 ; stop killing my clipboard, plz
                                         ; ghostscript on windows
                                         ; see https://www.emacswiki.org/emacs/docviewmode for details
-        doc-view-ghostscript-program "c:/msys64/msys2/ucrt64/bin/gswin64c.exe"
+        doc-view-ghostscript-program "c:/msys64/ucrt64/bin/gswin64c.exe"
                                         ; set curl location
         request-curl "c:/msys64/ucrt64/bin/curl.exe")
   (cond ((executable-find "aspell") ; spell-checking
@@ -146,10 +148,11 @@ using this command."
 ;;
 
 (unless (eq system-type 'windows-nt)
-  (setq wsl-t-custom-file (expand-file-name "wsl-t.el" user-emacs-directory))
-  (add-hook 'elpaca-after-init-hook (lambda () (load wsl-t-custom-file 'noerror)))
-  (setq customs-file (expand-file-name "customs.el" user-emacs-directory))
-  (add-hook 'elpaca-after-init-hook (lambda () (load customs-file 'noerror))))
+  ;; (setq wsl-t-custom-file (expand-file-name "wsl-t.el" user-emacs-directory))
+  ;; (add-hook 'elpaca-after-init-hook (lambda () (load wsl-t-custom-file 'noerror)))
+  ;; (setq customs-file (expand-file-name "customs.el" user-emacs-directory))
+  ;; (add-hook 'elpaca-after-init-hook (lambda () (load customs-file 'noerror)))
+  )
 
 
 ;; ;; use-package
@@ -189,6 +192,7 @@ using this command."
   ;; ("C-<" . indent-rigidly-left-to-tab-stop))
 
   :custom
+  (mouse-drag-copy-region t)
   ;; ;; dape
   (window-sides-vertical t)
 
@@ -201,17 +205,12 @@ using this command."
   ;; Enable indentation+completion using the TAB key.
   ;; `completion-at-point' is often bound to M-TAB.
   (tab-always-indent 'complete)
-  (custom-tab-width 2) ;; 2 lines
   (tab-width 4)
   (indent-tabs-mode nil)
 
   ;; c/cpp
   (c-default-style "stroustrup")
-  ( c-basic-indent 4)
-  ( c-basic-offset 4)
-  ;; emacs-fu: don t indent inside of C++ namespaces
-  ;; http://brrian.tumblr.com/post/9018043954/emacs-fu-dont-indent-inside-of-c-namespaces
-  (c-set-offset 'innamespace 0)
+  (c-basic-offset 4)
 
   ;; Emacs 30 and newer: Disable Ispell completion function.
   ;; Try `cape-dict' as an alternative.
@@ -223,6 +222,13 @@ using this command."
   (read-extended-command-predicate #'command-completion-default-include-p)
 
   :config
+  (setq mouse-drag-copy-region t)
+
+  ;; emacs-fu: don t indent inside of C++ namespaces
+  ;; http://brrian.tumblr.com/post/9018043954/emacs-fu-dont-indent-inside-of-c-namespaces
+  (with-eval-after-load 'cc-mode
+    (c-set-offset 'innamespace 0))
+
   ;; line numbers
   ;; (global-display-line-numbers-mode 1) # instead use hook
   (setq display-line-numbers-type 'relative)
@@ -257,9 +263,9 @@ using this command."
 
   ;; keep backup and save files in a dedicated directory
   (setq backup-directory-alist
-        `((".*" . ,(concat user-emacs-directory "backups")))
+        `((".*" . ,(concat user-emacs-directory "backups/")))
         auto-save-file-name-transforms
-        `((".*" ,(concat user-emacs-directory "backups") t)))
+        `((".*" ,(concat user-emacs-directory "backups/") t)))
 
   (setq create-lockfiles nil) ;; no need to create lockfiles
 
@@ -271,10 +277,8 @@ using this command."
   ;; (setq-default buffer-file-coding-system 'utf-8-unix)
   ;; (prefer-coding-system 'utf-8-unix)
 
-  ;; Don't persist a custom file
-  ;; (setq custom-file (make-temp-file "")) ; use a temp file as a placeholder
-  (setq custom-safe-themes t)            ; mark all themes as safe, since we can't persist now
-  (setq enable-local-variables :all)     ; fix =defvar= warnings
+  (setq custom-safe-themes t)            ; trust installed themes
+  (setq enable-local-variables t)        ; prompt before applying unsafe local variables
 
   (setq delete-by-moving-to-trash t) ;; use trash-cli rather than rm when deleting files.
   (setq dired-mouse-drag-files t)                   ;; mouse support
@@ -298,7 +302,6 @@ using this command."
   (setq bidi-inhibit-bpa t)
 
   (setq redisplay-skip-fontification-on-input t) ;; no syntax highlight when typing
-  (setq read-process-output-max (* 4 1024 1024)) ; increase lsp output buffer to 4MB
 
   ;; disable cursor in non highlighted window
   (setq-default cursor-in-non-selected-windows nil)
@@ -328,12 +331,13 @@ using this command."
   ;; non-daemon GUI settings (daemon handled by wsl-t.el)
   (when (daemonp) (menu-bar-mode -1)) ;; looks gross on lucid
 
-  (cond  ((eq system-type 'windows-nt)
-          (add-to-list 'default-frame-alist '(font . "Iosevka NFM-12")))
+  (cond  ((when system-type 'windows-nt)
+          (add-to-list 'default-frame-alist '(font . "Iosevka NFM-12"))
+          )
          ((and (eq system-type 'gnu/linux) (getenv "WSLENV"))
           (add-to-list 'default-frame-alist
                        '(font . "Iosevka Nerd Font Mono-12")))
-         ((eq system-type 'gnu/linux)
+         ((when system-type 'gnu/linux)
           (add-to-list 'default-frame-alist
                        '(font . "Iosevka Nerd Font Mono-14"))))
 
@@ -411,21 +415,14 @@ using this command."
   :hook (elpaca-after-init . save-place-mode))
 
 (use-package savehist
-  :hook (savehist-save . (lambda ()
-                           (setq kill-ring
-                                 (mapcar #'substring-no-properties
-                                         (cl-remove-if-not #'stringp kill-ring)))))
-  ;; https://emacsredux.com/blog/2026/04/07/stealing-from-the-best-emacs-
-  :custom ;; save clipboard before kill
-  (savehist-additional-variables  '(search-ring regexp-search-ring kill-ring))
+  :custom
+  (savehist-additional-variables '(search-ring regexp-search-ring))
   :hook (elpaca-after-init . savehist-mode))
 
 ;; terminal copy
 (use-package clipetty :ensure t
   :unless (eq system-type 'windows-nt)
-  :config
-  ;; :hook (tty-setup global-clipetty-mode);
-  :hook (elpaca-after-init . 'global-clipetty-mode))
+  :hook (elpaca-after-init . global-clipetty-mode))
 
 (use-package xclip :ensure t
   :unless (eq system-type 'windows-nt)
@@ -584,6 +581,10 @@ using this command."
 ;;   (evil-snipe-mode +1)
 ;;   (evil-snipe-override-mode 1))
 
+(use-package vundo
+  :ensure t
+  :bind ("C-x u" . vundo))
+
 (use-package highlight-numbers
   :ensure t
   :hook (prog-mode . highlight-numbers-mode))
@@ -600,7 +601,8 @@ using this command."
   ;; add integration with ace-window
   (add-to-list 'super-save-triggers 'ace-window)
   ;; (super-save-mode +1)
-  :hook (elpaca-after-init . super-save-mode)
+  :hook (elpaca-after-init
+         . (lambda () (run-with-idle-timer 1 nil #'super-save-mode 1)))
   :diminish super-save-mode)
 
 (use-package project :ensure nil
@@ -935,6 +937,7 @@ using this command."
    ("C-c p o" . consult-project-extra-find-other-window)))
 
 (use-package consult-notes
+  :disabled
   :ensure t
   :commands (consult-notes
              consult-notes-search-in-all-notes
@@ -951,12 +954,13 @@ using this command."
   ;; Set org-roam integration, denote integration, or org-heading integration e.g.:
   (when (eq system-type 'windows-nt)
     (setq consult-notes-file-dir-sources
-          '(("Schoolwork"             ?s "~/../../OneDrive/Documents/00-schoolwork/")
-            ("Org"             ?o "~/../../OneDrive/Documents/02-Org/")
+          '(("Schoolwork"             ?s "~/OneDrive/Documents/00-schoolwork/")
+            ("Org"             ?o "~/OneDrive/Documents/02-Org/")
             ;; ("Org Refile"      ?r "~/Dropbox/Work/projects/notebook/org-refile/"
             ))
 
-    (setq consult-notes-org-headings-files '( "~/../../OneDrive/Documents/00-schoolwork/index.org"))
+    (setq consult-notes-org-headings-files
+          '("~/OneDrive/Documents/01-NYU/07 - spring 2026/index.org"))
     (consult-notes-org-headings-mode)
     )
 
@@ -985,6 +989,8 @@ using this command."
 ;; Enable orderless for completions
 (use-package orderless
   :ensure t
+  :defer t
+  :hook (minibuffer-setup . (lambda () (require 'orderless)))
   :custom
   (completion-styles '(orderless basic))
   (completion-category-overrides '((file (styles partial-completion))))
@@ -1008,6 +1014,7 @@ using this command."
 
 (use-package apheleia :ensure t
   ;; :disabled
+  :defer 1
   :config
   ;; according to README, already lazy-loaded
   (apheleia-global-mode +1)
@@ -1066,7 +1073,7 @@ using this command."
   (emacs-lisp-mode . flymake-mode)
   :custom
   (flymake-no-changes-timeout nil)
-  (flymake-show-diagnostics-at-end-of-line)
+  (flymake-show-diagnostics-at-end-of-line t)
   (flymake-no-changes-timeout 0.1)
   ;; :general
   ;; (general-nmap "] !" 'flymake-goto-next-error)
@@ -1090,12 +1097,10 @@ using this command."
 ;;   :hook (elpaca-after-init . 'flymake-collection-hook-setup))
 
 (use-package which-key
-  :defer nil
+  :defer 1
   :diminish which-key-mode
-  ;; :hook (elpaca-after-init . which-key-mode)
   :config
-  (which-key-mode +1)
-  )
+  (which-key-mode +1))
 
 ;; LaTeX
 ;; Set up AuCTeX to load with the builtin TeX packages
@@ -1137,9 +1142,11 @@ using this command."
          (TeX-mode . spacious-padding-mode)
          (TeX-mode . turn-on-auto-fill)
          (TeX-mode . prettify-symbols-mode)
-         (TeX-after-compilation-finished-functions . TeX-revert-document-buffer)
          (TeX-mode . outline-minor-mode))
 
+  :config
+  (add-hook 'TeX-after-compilation-finished-functions
+            #'TeX-revert-document-buffer)
 
   ;; :general
   ;; (my/local-leader-keys
@@ -1220,19 +1227,18 @@ using this command."
 ;; cdlatex
 (use-package cdlatex :ensure t
   :config
-  ;; (setq cdlatex-takeover-dollar nil)
-  (setq cdlatex-use-dollar-to-ensure-math nil)
+  (setq cdlatex-takeover-dollar t)
   :hook (org-mode . turn-on-org-cdlatex)
-  :bind (:map org-mode-map
-              ("C-c D" . (lambda () (interactive (cdlatex-dollar t)))))
-
-  ;; "*b" (lambda () (interactive)
+  :bind (:map cdlatex-mode-map
+              ("C-c {" . cdlatex-environment)
+              ("TAB" . cdlatex-tab))
   )
 
 ;; scratch
 
 (use-package persistent-scratch :ensure t
-  :hook (elpaca-after-init . persistent-scratch-setup-default)
+  :hook (elpaca-after-init
+         . (lambda () (run-with-idle-timer 1 nil #'persistent-scratch-setup-default)))
   ;; :config
   ;; (persistent-scratch-setup-default)
   )
@@ -1241,6 +1247,7 @@ using this command."
 (use-package org
   :hook ((org-mode . visual-line-mode)
          (org-mode . org-indent-mode))
+
   :defer t
   :custom
   (org-src-fontify-natively t)
@@ -1264,12 +1271,11 @@ using this command."
   (org-mode . org-appear-mode))
 
 (use-package org-modern :ensure t
-  :hook
-  (org-mode . global-org-modern-mode)
   :custom
   (org-modern-keyword nil)
   (org-modern-checkbox nil)
-  (org-modern-table nil))
+  (org-modern-table nil)
+  :hook (org-mode . org-modern-mode))
 
 ;; TODO: wait until it gets added to MELPA https://github.com/jdtsmith/org-modern-indent
 ;; https://github.com/jdtsmith/org-modern-indent
@@ -1279,14 +1285,16 @@ using this command."
   :ensure t
   :after org
   :custom
-  (org-startup-with-latex-preview t)
+  (org-startup-with-latex-preview nil)
   :hook
   (org-mode . org-fragtog-mode)
   :custom
   (org-format-latex-options
-   (plist-put org-format-latex-options :scale 2)
-   (plist-put org-format-latex-options :foreground 'auto)
-   (plist-put org-format-latex-options :background 'auto)))
+   (plist-put
+    (plist-put
+     (plist-put org-format-latex-options :scale 2)
+     :foreground 'default)
+    :background 'default)))
 
 (use-package org-bullets
   :ensure t
@@ -1378,7 +1386,7 @@ using this command."
 
   (when (eq system-type 'windows-nt)
     (setq denote-directory (expand-file-name
-                            "~/../../OneDrive/Documents/00-Schoolwork/Denote/"
+                            "~/OneDrive/Documents/00-Schoolwork/Denote/"
                             )))
 
   (setq denote-save-buffers nil)
@@ -1391,7 +1399,7 @@ using this command."
   (setq denote-rename-confirmations '(rewrite-front-matter modify-file-name))
 
   ;; Automatically rename Denote buffers using the `denote-rename-buffer-format'.
-  (setq denote-rename-buffer-mode 1)
+  (denote-rename-buffer-mode 1)
   ;; Pick dates, where relevant, with Org's advanced interface:
   (setq denote-date-prompt-use-org-read-date t))
 
@@ -1429,9 +1437,9 @@ using this command."
   (when (eq system-type 'windows-nt)
     (setq denote-silo-directories
           (list denote-directory
-                "~/../../OneDrive/Documents/02-Org/Denote/"
-                "~/../../OneDrive/Documents/00-Schoolwork/Denote/"
-                ;; "~/../../OneDrive/Documents/02-Org/Journal/"
+                "~/OneDrive/Documents/02-Org/Denote/"
+                "~/OneDrive/Documents/00-Schoolwork/Denote/"
+                ;; "~/OneDrive/Documents/02-Org/Journal/"
                 ))))
 
 (use-package consult-denote
@@ -1597,8 +1605,8 @@ using this command."
   :ensure (:host github
                  :repo "jdtsmith/eglot-booster")
   :config
-  (setq eglot-booster-mode t)
-  (setq eglot-booster-io-only t))
+  (setq eglot-booster-io-only t)
+  (eglot-booster-mode 1))
 
 
 ;;; web-mode
@@ -1756,7 +1764,8 @@ using this command."
   (yas-snippet-dirs '("~/.emacs.d/snippets"))
   ;; :config
   ;; (add-to-list 'yas-snippet-dirs (expand-file-name "snippets" user-emacs-directory ))
-  :hook (elpaca-after-init . yas-reload-all)
+  :config
+  (yas-reload-all)
   )
 
 (use-package tempel :ensure t
@@ -1777,12 +1786,12 @@ using this command."
   :hook (text-mode . tempel-setup-capf)
   )
 
-(use-package tempel-collection :ensure t)
+(use-package tempel-collection :ensure t :defer t)
 
 (use-package simple-httpd :ensure t
   :commands httpd-serve-directory)
 
-(use-package htmlize :ensure t)
+(use-package htmlize :ensure t :defer t)
 
 (use-package doom-snippets :ensure (:host github :repo "doomemacs/snippets" :files ("*.el" "*"))
   :after yasnippet)
@@ -1792,6 +1801,7 @@ using this command."
 
 (use-package nerd-icons
   :ensure t
+  :defer t
   :custom
   ;; The Nerd Font you want to use in GUI
   ;; "Symbols Nerd Font Mono" is the default and is recommended
@@ -1849,7 +1859,7 @@ using this command."
 
 ;; (use-package symbol-overlay :ensure t)
 
-(use-package transient :ensure t)
+(use-package transient :ensure t :defer t)
 
 (use-package casual-suite :ensure t
   :bind (
@@ -1910,7 +1920,7 @@ using this command."
   (setq magit-refresh-status-buffer nil)
 
   ;; set global
-  (setq magit-define-global-key-bindings 'reccomended )
+  (setq magit-define-global-key-bindings 'recommended)
 
   :bind (("C-x g" . magit-status)
          ("C-x M-g" . magit-dispatch)
@@ -1956,7 +1966,13 @@ using this command."
   ;; :disabled
   :custom
   (jinx-languages "en_CA")
-  :hook (elpaca-after-init . global-jinx-mode)
+  :hook (elpaca-after-init
+         . (lambda ()
+             (run-with-idle-timer
+              1 nil (lambda ()
+                      (require 'jinx nil t)
+                      (when (fboundp 'global-jinx-mode)
+                        (global-jinx-mode 1))))))
   :bind (("M-$" . jinx-correct)
          ("C-M-$" . jinx-languages)))
 
@@ -2065,8 +2081,7 @@ using this command."
               ("M-s" . dirvish-setup-menu)
               ("M-e" . dirvish-emerge-menu))
   :bind ("C-c f" . dirvish-fd)
-  ;; :config
-  :init
+  :config
   (dirvish-override-dired-mode 1)
   (dirvish-peek-mode 1)
   (dirvish-side-follow-mode 1)
@@ -2362,7 +2377,8 @@ using this command."
   :config
   (setq envrc-remote t)
   (setq envrc-supported-tramp-methods '("plinkx" "sshx" "plink" "ssh"))
-  :hook (elpaca-after-init . envrc-global-mode))
+  :hook (elpaca-after-init
+         . (lambda () (run-with-idle-timer 1 nil #'envrc-global-mode 1))))
 
 (use-package pet :ensure t
   :disabled
@@ -2409,19 +2425,19 @@ using this command."
 ;;					   ))))
 
 
-(use-package tomlparse :ensure t)
-(use-package yaml :ensure t)
+(use-package tomlparse :ensure t :defer t)
+(use-package yaml :ensure t :defer t)
 
 (use-package markdown-mode
   :ensure t
   :mode ("README\\.md\\'" . gfm-mode)
-  :init (setq markdown-command "multimarkdown")
+  :init (setq markdown-command "pandoc")
   :bind (:map markdown-mode-map
               ("C-c C-e" . markdown-do))
   :hook (markdown-mode . visual-line-mode))
 
-(use-package websocket :ensure t)
-(use-package zmq :ensure t)
+(use-package websocket :ensure t :defer t)
+(use-package zmq :ensure t :defer t)
 
 (use-package jupyter
   ;; :ensure t
@@ -2547,9 +2563,9 @@ using this command."
 
 (use-package ultra-scroll
   :ensure t
+  :defer 1
   :config
-  (ultra-scroll-mode 1)
-  )
+  (ultra-scroll-mode 1))
 
 
 

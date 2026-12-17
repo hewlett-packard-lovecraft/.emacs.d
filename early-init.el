@@ -1,13 +1,24 @@
-;;; early-init.el -- tune performance here  -*- lexical-binding: t; -*-
+;;; early-init.el -- tune performance. here  -*- lexical-binding: t; -*-
 
-;; temporarily increase GC threshold during startup
+
+
+;; temporarily increase GC threshold and disable file-name handlers during startup
 (setq gc-cons-threshold most-positive-fixnum)
+(defvar my/file-name-handler-alist file-name-handler-alist)
+(setq file-name-handler-alist nil)
 
-;; Restore to normal value after startup (e.g. 50MB)
-(add-hook 'emacs-startup-hook
-          (lambda () (setq gc-cons-threshold (* 50 1024 1024))))
+;; Restore to normal values after startup and after Elpaca finishes
+(defun my/restore-startup-performance ()
+  (setq gc-cons-threshold (* 50 1024 1024)
+        file-name-handler-alist my/file-name-handler-alist))
+(add-hook 'window-setup-hook #'my/restore-startup-performance)
+(with-eval-after-load 'elpaca
+  (add-hook 'elpaca-after-init-hook #'my/restore-startup-performance))
 
-(setq read-process-output-max (* 1024 1024))
+(setq read-process-output-max (* 4 1024 1024))
+
+(when (eq system-type 'windows-nt)
+  (setq native-comp-async-jobs-number (num-processors)))
 
 (setq native-comp-speed 2)
 ;; (setq native-comp-speed 3) ;; faster but slower compile (?)
@@ -18,7 +29,7 @@
 ;; Elpaca
 (setq package-enable-at-startup nil
       use-package-enable-imenu-support t
-      use-package-compute-statistics t
+      ;; use-package-compute-statistics t
       )
 
 ;; from
@@ -34,15 +45,12 @@
  frame-inhibit-implied-resize t ; Inhibit frame resizing for performance
  idle-update-delay 1.0  ; slow down UI updates down
  inhibit-compacting-font-caches t ; Inhibit frame resizing for performance
- read-process-output-max (* 1024 1024) ; Increase how much is read from processes in a single chunk.
  redisplay-skip-fontification-on-input t ; Inhibits it for better scrolling performance.
  command-line-x-option-alist nil ; Remove irreleant command line options for faster startup
  select-active-regions 'only ; Emacs hangs when large selections contain mixed line endings.
- auto-save-list-file-prefix nil ; Disable auto-save
  create-lockfiles nil ; Disable lockfiles
- make-backup-files nil ; Disable backup files
  vc-follow-symlinks t ; Do not ask about symlink following
- custom-file (concat user-emacs-directory "custom.el") ; Place all "custom" code in a temporary file
+ custom-file (concat user-emacs-directory "custom.el") ; Store Custom-generated settings separately
  use-short-answers t ; y/n for yes/no
  ;; package-quickstart nil ; Prevent package.el loading packages prior to their init-file
  ;; package-enable-at-startup nil
