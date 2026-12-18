@@ -275,6 +275,20 @@ using this command."
   (setq-default buffer-file-coding-system
                 (if (eq system-type 'windows-nt) 'utf-8-dos 'utf-8-unix))
 
+  ;; On non-Windows platforms, use UTF-8 for terminal/font rendering and
+  ;; keyboard input so CJK characters display and encode properly.  Do not
+  ;; force UTF-8 on Windows (see
+  ;; https://www.reddit.com/r/emacs/comments/siuvpu/comment/hvergqr/).
+  (unless (eq system-type 'windows-nt)
+    (set-charset-priority 'unicode)
+    (set-language-environment "UTF-8")
+    (prefer-coding-system 'utf-8-unix)
+    (set-default-coding-systems 'utf-8-unix)
+    (set-terminal-coding-system 'utf-8-unix)
+    (set-keyboard-coding-system 'utf-8-unix)
+    (set-selection-coding-system 'utf-8)
+    (setq locale-coding-system 'utf-8))
+
   (setq custom-safe-themes t)            ; trust installed themes
   (setq enable-local-variables t)        ; prompt before applying unsafe local variables
 
