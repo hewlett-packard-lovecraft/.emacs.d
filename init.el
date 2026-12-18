@@ -2022,6 +2022,9 @@ using this command."
   ;; -a: all files, -l: long format, -h: human-readable sizes, -v: natural sort
   ;; (dired-listing-switches "-lagho --group-directories-first")
   (dired-listing-switches "-lA --human-readable --group-directories-first --no-group")
+  ;; GNU ls is known to support --dired; skip the startup probe, which lists
+  ;; the target directory and is very slow on network mounts.
+  (dired-use-ls-dired t)
 
   (dired-recursive-copies 'always)
   (dired-create-destination-dirs 'ask)
@@ -2029,7 +2032,48 @@ using this command."
   (dired-mouse-drag-files t)
   (dired-kill-when-opening-new-dired-buffer t)   ;; Tidy up open buffers by default
   (dired-clean-confirm-killing-deleted-buffers nil)
-  (dired-dwim-target t))
+  (dired-dwim-target t)
+  :config
+  ;; External GNU `ls' does one synchronous stat per entry when using `-l',
+  ;; which is very slow over high-latency network filesystems (e.g. CIFS).
+  ;; Emacs' built-in `ls-lisp' uses `file-attributes' and benefits from the
+  ;; kernel's metadata cache, so use it for network mounts.
+  (defun my/network-filesystem-p (dir)
+    "Return non-nil if DIR is on a network filesystem."
+    (and (not (file-remote-p dir))
+         (file-readable-p "/proc/self/mountinfo")
+         (let* ((path (file-name-as-directory (file-truename dir)))
+                (best-len -1)
+                (best-type nil))
+           (with-temp-buffer
+             (insert-file-contents "/proc/self/mountinfo")
+             (goto-char (point-min))
+             (while (not (eobp))
+               (let* ((line (buffer-substring-no-properties
+                             (line-beginning-position) (line-end-position)))
+                      (sep (string-search " - " line)))
+                 (when sep
+                   (let* ((left (split-string (substring line 0 sep) " " t))
+                          (right (split-string (substring line (+ sep 3)) " " t))
+                          (mnt (nth 4 left))
+                          (fstype (car right)))
+                     (when (and (>= (length mnt) best-len)
+                                (string-prefix-p
+                                 (file-name-as-directory mnt) path))
+                       (setq best-len (length mnt)
+                             best-type fstype)))))
+               (forward-line 1)))
+           (and best-type
+                (string-match-p
+                 "\\`\\(?:cifs\\|smb3\\|smbfs\\|nfs\\|nfs4\\|9p\\|davfs\\|afpfs\\|fuse\\.\\(?:sshfs\\|rclone\\)\\)"
+                 best-type)))))
+  (defun my/dired-insert-directory (orig dir &rest args)
+    "Use `ls-lisp' for DIR when it resides on a network filesystem."
+    (if (my/network-filesystem-p dir)
+        (let ((ls-lisp-use-insert-directory-program nil))
+          (apply orig dir args))
+      (apply orig dir args)))
+  (advice-add 'dired-insert-directory :around #'my/dired-insert-directory))
 
 (use-package dired-x
   ;; :disabled
@@ -2094,8 +2138,13 @@ using this command."
   (dirvish-side-follow-mode 1)
 
   :custom
+  ;; Avoid attributes that hit the filesystem for every entry:
+  ;; `file-size' and `collapse' call `directory-files' on every subdirectory,
+  ;; and `nerd-icons' checks for `.git'/`.gitmodules' in every directory.
+  ;; On network mounts (e.g. CIFS under /mnt/enterprise) those extra round
+  ;; trips make opening large directories take minutes.
   (dirvish-attributes
-   '(vc-state file-size git-msg subtree-state nerd-icons collapse file-time))
+   '(vc-state git-msg subtree-state file-time))
 
   (dirvish-mode-line-format '(:left (sort symlink) :right (vc-info yank index)))
   (dirvish-header-line-height '(25 . 35))
