@@ -7,10 +7,18 @@
 (defvar my/file-name-handler-alist file-name-handler-alist)
 (setq file-name-handler-alist nil)
 
-;; Restore to normal values after startup and after Elpaca finishes
+;; Restore to normal values after startup and after Elpaca finishes.
+;; Merge in any handlers registered while `file-name-handler-alist' was
+;; temporarily nil (e.g. TRAMP), instead of silently dropping them.
 (defun my/restore-startup-performance ()
   (setq gc-cons-threshold (* 50 1024 1024)
-        file-name-handler-alist my/file-name-handler-alist))
+        file-name-handler-alist
+        (delete-dups
+         (append (copy-sequence file-name-handler-alist)
+                 (copy-sequence my/file-name-handler-alist)))))
+;; Restore after after-init-hook functions (e.g. Elpaca's queue processing)
+;; and before command-line file arguments are visited.
+(add-hook 'after-init-hook #'my/restore-startup-performance -100)
 (add-hook 'window-setup-hook #'my/restore-startup-performance)
 (with-eval-after-load 'elpaca
   (add-hook 'elpaca-after-init-hook #'my/restore-startup-performance))

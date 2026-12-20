@@ -607,6 +607,7 @@ using this command."
 
 (use-package super-save
   :ensure t
+  :defer t
   :config
   ;; automatically save buffers associated with files on buffer switch
   ;; and on windows switch
@@ -781,6 +782,11 @@ using this command."
       (message "Aborting")))
   )
 
+(defun my/without-new-remote-connections (orig &rest args)
+  "Run ORIG with ARGS without opening new remote connections."
+  (let ((non-essential t))
+    (apply orig args)))
+
 (use-package vertico :ensure t
   :custom
   (vertico-scroll-margin 0) ;; Different scroll margin
@@ -791,6 +797,10 @@ using this command."
   (vertico-mode)
   (vertico-multiform-mode)
   (vertico-mouse-mode)
+
+  :config
+  (advice-add 'vertico--exhibit :around
+              #'my/without-new-remote-connections)
 
   :bind (
          :map vertico-map
@@ -996,8 +1006,6 @@ using this command."
 ;; Enable orderless for completions
 (use-package orderless
   :ensure t
-  :defer t
-  :hook (minibuffer-setup . (lambda () (require 'orderless)))
   :custom
   (completion-styles '(orderless basic))
   (completion-category-overrides '((file (styles partial-completion))))
@@ -1244,8 +1252,7 @@ using this command."
 ;; scratch
 
 (use-package persistent-scratch :ensure t
-  :hook (elpaca-after-init
-         . (lambda () (run-with-idle-timer 1 nil #'persistent-scratch-setup-default)))
+  :hook (elpaca-after-init . persistent-scratch-setup-default)
   ;; :config
   ;; (persistent-scratch-setup-default)
   )
@@ -1278,11 +1285,19 @@ using this command."
   (org-mode . org-appear-mode))
 
 (use-package org-modern :ensure t
+  :defer t
   :custom
   (org-modern-keyword nil)
   (org-modern-checkbox nil)
   (org-modern-table nil)
-  :hook (org-mode . org-modern-mode))
+  ;; `global-org-modern-mode' also adds agenda styling; enable it lazily
+  ;; on the first Org/agenda buffer instead of loading org-modern at startup.
+  :hook ((org-mode . (lambda ()
+                       (unless (bound-and-true-p global-org-modern-mode)
+                         (global-org-modern-mode 1))))
+         (org-agenda-mode . (lambda ()
+                              (unless (bound-and-true-p global-org-modern-mode)
+                                (global-org-modern-mode 1))))))
 
 ;; TODO: wait until it gets added to MELPA https://github.com/jdtsmith/org-modern-indent
 ;; https://github.com/jdtsmith/org-modern-indent
@@ -1971,6 +1986,7 @@ using this command."
 ;; jinx
 (use-package jinx :ensure t
   ;; :disabled
+  :defer t
   :custom
   (jinx-languages "en_CA")
   :hook (elpaca-after-init
@@ -2105,6 +2121,7 @@ using this command."
 
 (use-package dirvish
   :ensure t
+  :defer 1
   :bind (:map dirvish-mode-map
               ;; left click for expand/collapse dir or open file
               ("<mouse-1>" . dirvish-subtree-toggle-or-open)
@@ -2135,6 +2152,8 @@ using this command."
   :config
   (dirvish-override-dired-mode 1)
   (dirvish-peek-mode 1)
+  (advice-add 'dirvish-peek-update-h :around
+              #'my/without-new-remote-connections)
   (dirvish-side-follow-mode 1)
 
   :custom
@@ -2156,6 +2175,27 @@ using this command."
   :defer t
   :ensure nil
   :config
+  ;; On Windows, TRAMP's "ssh" method needs two adjustments:
+  ;; - init.el puts Git's usr/bin first in `exec-path', so "ssh" resolves
+  ;;   to Git's ssh, which looks for keys in Emacs's HOME (%APPDATA%\.ssh)
+  ;;   and fails host key verification / authentication. Use Windows
+  ;;   OpenSSH explicitly.
+  ;; - Emacs subprocesses on Windows have no pty, so OpenSSH must be told
+  ;;   to allocate a remote tty (-t -t); otherwise the remote shell is
+  ;;   non-interactive and TRAMP waits forever for a prompt.
+  (when (eq system-type 'windows-nt)
+    (let* ((root (or (getenv "SystemRoot") (getenv "windir") "C:/Windows"))
+           (ssh (expand-file-name "System32/OpenSSH/ssh.exe" root))
+           (method (assoc "ssh" tramp-methods))
+           (program (and method (assoc 'tramp-login-program (cdr method))))
+           (args (and method (assoc 'tramp-login-args (cdr method)))))
+      (when (and program (file-exists-p ssh))
+        (setcar (cdr program) ssh))
+      (when args
+        (setcar (cdr args)
+                '(("-l" "%u") ("-p" "%p") ("%c") ("%w") ("-e" "none")
+                  ("-t" "-t") ("%h"))))))
+
   ;; (add-to-list 'tramp-remote-path 'tramp-own-remote-path)
 
   ;; (add-to-list 'tramp-connection-properties
@@ -2431,6 +2471,7 @@ using this command."
 
 (use-package envrc :ensure t
   ;; :disabled
+  :defer t
   :config
   (setq envrc-remote t)
   (setq envrc-supported-tramp-methods '("plinkx" "sshx" "plink" "ssh"))
