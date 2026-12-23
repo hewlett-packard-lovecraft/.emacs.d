@@ -192,6 +192,9 @@ using this command."
   ;; ("C-<" . indent-rigidly-left-to-tab-stop))
 
   :custom
+  ;; make sure C-a C-k deletes the whole line like dd in vim
+  (kill-whole-line t)
+
   (mouse-drag-copy-region t)
   ;; ;; dape
   (window-sides-vertical t)
@@ -274,8 +277,8 @@ using this command."
   (setq create-lockfiles nil) ;; no need to create lockfiles
 
   ;; Use UTF-8 for file contents, with platform-native line endings for local
-  ;; files: CRLF/DOS on Windows, LF/Unix elsewhere.
-  ;; TRAMP files are forced to `utf-8-unix' in the TRAMP section below.
+  ;; files: CRLF/DOS on Windows, LF/Unix otherwise
+  ;; TRAMP files are forced to `utf-8-unix' in the TRAMP section below
   (setq-default buffer-file-coding-system
                 (if (eq system-type 'windows-nt) 'utf-8-dos 'utf-8-unix))
 
@@ -1237,7 +1240,7 @@ using this command."
   :hook ((TeX-mode org-mode markdown-mode) . spacious-padding-mode))
 
 (use-package pdf-tools
-  :ensure t
+  :ensure `,(unless (locate-library "pdf-tools") t)
   :magic ("%PDF" . pdf-view-mode)
   :hook (pdf-view-mode . auto-revert-mode)
   :config
@@ -1630,8 +1633,9 @@ using this command."
 
 (use-package eglot-booster
   :unless (eq system-type 'windows-nt)
-  :ensure (:host github
-                 :repo "jdtsmith/eglot-booster")
+  :ensure `,(unless (locate-library "eglot-booster")
+              '(eglot-booster :host github
+                              :repo "jdtsmith/eglot-booster"))
   :config
   (setq eglot-booster-io-only t)
   (eglot-booster-mode 1))
@@ -2007,7 +2011,7 @@ using this command."
 
 
 ;; jinx
-(use-package jinx :ensure t
+(use-package jinx :ensure `,(unless (locate-library "jinx") t)
   ;; :disabled
   :defer t
   :init
@@ -2196,6 +2200,7 @@ using this command."
   (dirvish-header-line-format '(:left (path) :right (free-space))))
 
 ;;; TRAMP
+
 (use-package tramp
   :defer t
   :ensure nil
@@ -2321,6 +2326,12 @@ using this command."
                `(,tramp-file-name-regexp . utf-8-unix))
   )
 
+(use-package tramp-rpc
+  :after tramp
+  :ensure `,(unless (locate-library "tramp-rpc")
+              '(tramp-rpc :repo "https://github.com/ArthurHeymans/emacs-tramp-rpc"
+                          :files ("lisp/*.el" :defaults))))
+
 ;; declare linux specific packages here
 
 ;; (use-package vterm
@@ -2360,7 +2371,7 @@ using this command."
 ;;   :bind (("<f2>" . vterm-toggle) ("C-<f2>" . vterm-toggle-cd))
 ;;   :bind (:map vterm-mode-map ("s-n" . vterm-toggle-forward) ("s-p" . vterm-toggle-backward) ))
 
-(use-package ghostel :ensure t
+(use-package ghostel :ensure `,(unless (locate-library "ghostel") t)
   :bind (("C-x m" . ghostel)
          :map ghostel-semi-char-mode-map
          ("C-s"  . consult-line)
@@ -2587,7 +2598,7 @@ using this command."
   :hook (markdown-mode . visual-line-mode))
 
 (use-package websocket :ensure t :defer t)
-(use-package zmq :ensure t :defer t)
+(use-package zmq :ensure `,(unless (locate-library "zmq") t) :defer t)
 
 (use-package jupyter
   ;; :ensure t
