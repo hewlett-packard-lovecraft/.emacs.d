@@ -2321,16 +2321,45 @@ using this command."
    '(:application tramp :protocol "scpx") 'remote-direct-async-process)
 
   ;; Always use UTF-8 with Unix (LF) line endings for TRAMP files, regardless
-  ;; of the local platform's default coding system.
+  ;; of the local platform's default coding system.  New remote buffers also
+  ;; need the hook because they otherwise inherit the local default.
   (add-to-list 'file-coding-system-alist
                `(,tramp-file-name-regexp . utf-8-unix))
+  (defun my/remote-file-use-utf8-unix ()
+    "Use UTF-8 with Unix line endings for a visited remote file."
+    (when (file-remote-p buffer-file-name)
+      (setq-local buffer-file-coding-system 'utf-8-unix)))
+  (add-hook 'find-file-hook #'my/remote-file-use-utf8-unix)
   )
 
 (use-package tramp-rpc
   :after tramp
   :ensure `,(unless (locate-library "tramp-rpc")
               '(tramp-rpc :repo "https://github.com/ArthurHeymans/emacs-tramp-rpc"
-                          :files ("lisp/*.el" :defaults))))
+                          :files ("lisp/*.el" :defaults)))
+  :config
+  ;; Elpaca's Windows copies hide the source checkout from auto-detection.
+  (setq tramp-rpc-deploy-source-directory
+        (expand-file-name "elpaca/sources/emacs-tramp-rpc" user-emacs-directory)
+        tramp-rpc-call-timeout 120)
+  ;; Windows SSH clients cannot pass session file descriptors through a
+  ;; ControlMaster.  The RPC server connection itself remains persistent.
+  (when (eq system-type 'windows-nt)
+    (setq tramp-rpc-use-controlmaster nil
+          ;; Avoid extra `ssh -t -t' processes with local ConPTYs on Windows.
+          tramp-rpc-use-direct-ssh-pty nil
+          tramp-rpc-ssh-args
+          (list "-F" (expand-file-name ".ssh/config" (getenv "USERPROFILE")))
+          tramp-rpc-ssh-options
+          '("BatchMode=yes" "PasswordAuthentication=no" "StrictHostKeyChecking=yes"))
+    (connection-local-set-profile-variables
+     'tramp-rpc-wsl2-manual-server
+     '((tramp-rpc-deploy-never-deploy . t)
+       (tramp-rpc-deploy-remote-binary-path
+        . "/home/hxia/.local/bin/tramp-rpc-server")))
+    (connection-local-set-profiles
+     '(:application tramp :protocol "rpc" :machine "wsl2")
+     'tramp-rpc-wsl2-manual-server)))
 
 ;; declare linux specific packages here
 
@@ -2537,7 +2566,7 @@ using this command."
   :defer t
   :config
   (setq envrc-remote t)
-  (setq envrc-supported-tramp-methods '("plinkx" "sshx" "plink" "ssh"))
+  (setq envrc-supported-tramp-methods '("plinkx" "sshx" "plink" "ssh" "rpc"))
   :hook (elpaca-after-init
          . (lambda () (run-with-idle-timer 1 nil #'envrc-global-mode 1))))
 
