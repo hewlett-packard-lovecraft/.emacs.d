@@ -1,4 +1,5 @@
-;;; init.el --- Howard's  configuration  -*- lexical-binding: t; -*-
+;;; -*- lexical-binding: t; -*-
+;;; init.el --- Howard's  config
 
 ;;; Commentary:
 ;; A basic config for editing Org files and LaTeX. Works on Windows.
@@ -336,40 +337,33 @@ using this command."
   (setq set-mark-command-repeat-pop t)
 
 
-  ;; :hook (elpaca-after-init . (lambda ()
-  ;;                   (when (eq system-type 'windows-nt)
-  ;;				 (set-face-attribute 'default nil :font "Iosevka NFM-10" :height 120))
-  ;;                   (when (eq system-type 'gnu/linux)
-  ;;				 (set-face-attribute 'default nil :font "Iosevka Nerd Font-14" :height 140))))
-
-
   ;; non-daemon GUI settings (daemon handled by wsl-t.el)
   (when (daemonp) (menu-bar-mode -1)) ;; looks gross on lucid
 
-  (defvar my/preferred-font-families
-    '("Lilex-10"   "Iosevka NFM-12" "Iosevka Charon Mono-12" "Lilex-12" "Consolas-12"))
+  (defvar my/preferred-fonts
+    (cond
+     ((eq system-type 'windows-nt)
+      '(("Iosevka NFM" . 12)
+        ("Iosevka Charon Mono" . 12)
+        ("Consolas" . 12)))
+     ((and (eq system-type 'gnu/linux) (getenv "WSLENV"))
+      '(("Iosevka Nerd Font Mono" . 12)
+        ("Monospace" . 12)))
+     ((eq system-type 'gnu/linux)
+      '(("Iosevka Nerd Font Mono" . 14)
+        ("Monospace" . 14))))
+    "Font family and point size candidates for the current platform.")
 
-  (defun my/first-available-font-family (families)
-    "Return the first available font family in FAMILIES."
-    (or (cl-loop for family in families
-                 when (find-font (font-spec :family family))
-                 return family)
-        "Consolas"))
+  (defun my/first-available-font (fonts)
+    "Return the font name for the first available family in FONTS."
+    (cl-loop for (family . size) in fonts
+             when (find-font (font-spec :family family))
+             return (format "%s-%d" family size)))
 
-  (cond  ((when system-type 'windows-nt)
-          (let ((font (format "%s"
-                              (my/first-available-font-family
-                               my/preferred-font-families))))
-            (add-to-list 'default-frame-alist `(font . ,font))
-            (when (display-graphic-p)
-              (set-frame-font font nil (list (selected-frame)))))
-          )
-         ((and (eq system-type 'gnu/linux) (getenv "WSLENV"))
-          (add-to-list 'default-frame-alist
-                       '(font . "Iosevka Nerd Font Mono-12")))
-         ((when system-type 'gnu/linux)
-          (add-to-list 'default-frame-alist
-                       '(font . "Iosevka Nerd Font Mono-14"))))
+  (when-let* ((font (my/first-available-font my/preferred-fonts)))
+    (setf (alist-get 'font default-frame-alist) font)
+    (when (display-graphic-p)
+      (set-frame-font font nil (list (selected-frame)))))
 
   (when (eq system-type 'windows-nt)
     (setq scroll-step 1)
@@ -1839,8 +1833,8 @@ using this command."
   :init
   ;; Prevent Emacs from prompting to mark the theme as safe on startup
   (setq sml/no-confirm-load-theme t)
-  ;; Optional: Set theme before calling sml/setup ('dark, 'light, or 'respectful)
-  (setq sml/theme 'respectful)
+  ;; Use the active Modus theme's mode-line colors.
+  (setq sml/theme nil)
 
   :config
   (sml/setup)
