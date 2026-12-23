@@ -1,4 +1,3 @@
-;;; -*- lexical-binding: t -*-
 ;;; init.el --- Howard's  configuration  -*- lexical-binding: t; -*-
 
 ;;; Commentary:
@@ -139,19 +138,19 @@ using this command."
          (setq ispell-extra-args '("--sug-mode=ultra" "--lang=en_CA")))))
 
 
-(setq org-custom-file (expand-file-name "org.el" user-emacs-directory))
+(setq my/org-custom-file (expand-file-name "org.el" user-emacs-directory))
 
 (add-hook 'elpaca-after-init-hook
-          (lambda () (load org-custom-file 'noerror)))
+          (lambda () (load my/org-custom-file 'noerror)))
 
 ;; load wsl, terminal file unless on Windows
 ;;
 
 (unless (eq system-type 'windows-nt)
-  ;; (setq wsl-t-custom-file (expand-file-name "wsl-t.el" user-emacs-directory))
-  ;; (add-hook 'elpaca-after-init-hook (lambda () (load wsl-t-custom-file 'noerror)))
-  ;; (setq customs-file (expand-file-name "customs.el" user-emacs-directory))
-  ;; (add-hook 'elpaca-after-init-hook (lambda () (load customs-file 'noerror)))
+  ;; (setq my/wsl-t-custom-file (expand-file-name "wsl-t.el" user-emacs-directory))
+  ;; (add-hook 'elpaca-after-init-hook (lambda () (load my/wsl-t-custom-file 'noerror)))
+  ;; (setq my/customs-file (expand-file-name "customs.el" user-emacs-directory))
+  ;; (add-hook 'elpaca-after-init-hook (lambda () (load my/customs-file 'noerror)))
   )
 
 
@@ -261,11 +260,15 @@ using this command."
 
   (setq indent-tabs-mode nil) ;; no tabs
 
-  ;; keep backup and save files in a dedicated directory
-  (setq backup-directory-alist
-        `((".*" . ,(concat user-emacs-directory "backups/")))
-        auto-save-file-name-transforms
-        `((".*" ,(concat user-emacs-directory "backups/") t)))
+  ;; Keep backup and auto-save files in separate directories.
+  (let ((backup-directory (expand-file-name "backups/" user-emacs-directory))
+        (auto-save-directory (expand-file-name "auto-save/" user-emacs-directory)))
+    (make-directory backup-directory t)
+    (make-directory auto-save-directory t)
+    (setq backup-directory-alist `((".*" . ,backup-directory))
+          auto-save-file-name-transforms `((".*" ,auto-save-directory t))
+          auto-save-list-file-prefix
+          (expand-file-name ".saves-" auto-save-directory)))
 
   (setq create-lockfiles nil) ;; no need to create lockfiles
 
@@ -343,8 +346,23 @@ using this command."
   ;; non-daemon GUI settings (daemon handled by wsl-t.el)
   (when (daemonp) (menu-bar-mode -1)) ;; looks gross on lucid
 
+  (defvar my/preferred-font-families
+    '("Lilex-10"   "Iosevka NFM-12" "Iosevka Charon Mono-12" "Lilex-12" "Consolas-12"))
+
+  (defun my/first-available-font-family (families)
+    "Return the first available font family in FAMILIES."
+    (or (cl-loop for family in families
+                 when (find-font (font-spec :family family))
+                 return family)
+        "Consolas"))
+
   (cond  ((when system-type 'windows-nt)
-          (add-to-list 'default-frame-alist '(font . "Iosevka NFM-12"))
+          (let ((font (format "%s"
+                              (my/first-available-font-family
+                               my/preferred-font-families))))
+            (add-to-list 'default-frame-alist `(font . ,font))
+            (when (display-graphic-p)
+              (set-frame-font font nil (list (selected-frame)))))
           )
          ((and (eq system-type 'gnu/linux) (getenv "WSLENV"))
           (add-to-list 'default-frame-alist
@@ -489,7 +507,8 @@ using this command."
          ("M-s M-s" . avy-goto-char-timer)
          ( "C-c C-j" . avy-resume ))
   :init
-  (avy-setup-default)
+  (with-eval-after-load 'isearch
+    (keymap-set isearch-mode-map "C-'" #'avy-isearch))
   )
 
 ;; (use-package evil
@@ -788,17 +807,16 @@ using this command."
     (apply orig args)))
 
 (use-package vertico :ensure t
+  :defer 1
   :custom
   (vertico-scroll-margin 0) ;; Different scroll margin
   (vertico-count 20) ;; Show more candidates
   (vertico-resize t) ;; Grow and shrink the Vertico minibuffer
   (vertico-cycle t) ;; Enable cycling for `vertico-next/previous'
-  :init
-  (vertico-mode)
-  (vertico-multiform-mode)
-  (vertico-mouse-mode)
 
   :config
+  (vertico-mode 1)
+  (vertico-mouse-mode 1)
   (advice-add 'vertico--exhibit :around
               #'my/without-new-remote-connections)
 
@@ -989,27 +1007,20 @@ using this command."
 ;; Enable rich annotations using the Marginalia package
 (use-package marginalia
   :ensure t
-  ;; Bind `marginalia-cycle' locally in the minibuffer.  To make the binding
-  ;; available in the *Completions* buffer, add it to the
-  ;; `completion-list-mode-map'.
+  :defer 1
   :bind (:map minibuffer-local-map
               ("M-A" . marginalia-cycle))
-
-  ;; The :init section is always executed.
-  :init
-
-  ;; Marginalia must be activated in the :init section of use-package such that
-  ;; the mode gets enabled right away. Note that this forces loading the
-  ;; package.
-  (marginalia-mode))
+  :config
+  (marginalia-mode 1))
 
 ;; Enable orderless for completions
 (use-package orderless
   :ensure t
-  :custom
-  (completion-styles '(orderless basic))
-  (completion-category-overrides '((file (styles partial-completion))))
-  (completion-pcm-leading-wildcard t)) ;; Emacs 31: partial-completion behaves like substring
+  :defer t
+  :init
+  (setq completion-styles '(orderless basic)
+        completion-category-overrides '((file (styles partial-completion)))
+        completion-pcm-leading-wildcard t)) ;; Emacs 31: partial-completion behaves like substring
 
 
 ;; autoformat
@@ -1823,15 +1834,20 @@ using this command."
   :after yasnippet)
 
 (use-package smart-mode-line
-  :unless (eq system-type 'windows-nt)
   :ensure t
+  :defer 1
   :init
   ;; Prevent Emacs from prompting to mark the theme as safe on startup
   (setq sml/no-confirm-load-theme t)
   ;; Optional: Set theme before calling sml/setup ('dark, 'light, or 'respectful)
   (setq sml/theme 'respectful)
+
   :config
-  (sml/setup))
+  (sml/setup)
+  ;; needs to be run AFTER sml/setup.
+  ;; Add 2 characters of space on the left edge
+  ;; (setq-default mode-line-front-space "  ")
+  )
 
 (use-package nerd-icons
   :ensure t
@@ -1844,7 +1860,7 @@ using this command."
   )
 
 (use-package nerd-icons-corfu :ensure t
-  :defer t
+  :defer 1
   :after corfu
   :config
   (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter)
@@ -1867,7 +1883,6 @@ using this command."
   )
 
 (use-package nerd-icons-completion :ensure t
-  :unless (eq system-type 'windows-nt)
   :defer 1
   :after marginalia
   ;; :disabled ;;
@@ -1876,12 +1891,12 @@ using this command."
   (add-hook 'marginalia-mode-hook #'nerd-icons-completion-marginalia-setup))
 
 (use-package nerd-icons-dired :ensure t
-  :unless (eq system-type 'windows-nt)
   :hook
   (dired-mode . nerd-icons-dired-mode))
 
 (use-package nerd-icons-mode-line
   :disabled
+  :after smart-mode-line
   :ensure  (:host github :repo "grolongo/nerd-icons-mode-line")
   :custom
   (nerd-icons-mode-line-v-adjust 0.1) ; default value
@@ -2001,6 +2016,8 @@ using this command."
 (use-package jinx :ensure t
   ;; :disabled
   :defer t
+  :init
+  (put 'jinx-languages 'safe-local-variable #'stringp)
   :custom
   (jinx-languages "en_CA")
   :hook (elpaca-after-init
