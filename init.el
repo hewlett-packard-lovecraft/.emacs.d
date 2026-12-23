@@ -178,10 +178,10 @@ using this command."
 
 (use-package benchmark-init :ensure t
   ;; :disabled
-  ;; :hook (elpaca-after-init-hook . benchmark-init/deactivate)
+  :hook (elpaca-after-init-hook . benchmark-init/deactivate)
   :config
   ;; To disable collection of benchmark data after init is done.
-  (add-hook 'after-init-hook 'benchmark-init/deactivate)
+  ;; (add-hook 'after-init-hook 'benchmark-init/deactivate)
   ;; (add-hook 'elpaca-after-init-hook 'benchmark-init/deactivate)
   )
 
@@ -1484,9 +1484,9 @@ using this command."
 
 ;;; dape
 (use-package dape
+  :unless (eq system-type 'windows-nt)
   :commands (dape)
   :ensure t
-  ;; refer to evil-collection binds
 
   :preface
   ;; By default dape shares the same keybinding prefix as `gud'
@@ -1500,6 +1500,7 @@ using this command."
   :custom
   ;; Turn on global bindings for setting breakpoints with mouse
   (dape-breakpoint-global-mode +1)
+  ;; default had this
 
   ;; Info buffers to the right
   (dape-buffer-window-arrangement 'right)
@@ -1821,6 +1822,17 @@ using this command."
 (use-package yasnippet-snippets :ensure t
   :after yasnippet)
 
+(use-package smart-mode-line
+  :unless (eq system-type 'windows-nt)
+  :ensure t
+  :init
+  ;; Prevent Emacs from prompting to mark the theme as safe on startup
+  (setq sml/no-confirm-load-theme t)
+  ;; Optional: Set theme before calling sml/setup ('dark, 'light, or 'respectful)
+  (setq sml/theme 'respectful)
+  :config
+  (sml/setup))
+
 (use-package nerd-icons
   :ensure t
   :defer t
@@ -1832,8 +1844,8 @@ using this command."
   )
 
 (use-package nerd-icons-corfu :ensure t
-  :disabled
-  :after nerd-icons
+  :defer t
+  :after corfu
   :config
   (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter)
 
@@ -1855,14 +1867,16 @@ using this command."
   )
 
 (use-package nerd-icons-completion :ensure t
+  :unless (eq system-type 'windows-nt)
+  :defer 1
   :after marginalia
-  :disabled
+  ;; :disabled ;;
   :config
   (nerd-icons-completion-mode)
   (add-hook 'marginalia-mode-hook #'nerd-icons-completion-marginalia-setup))
 
 (use-package nerd-icons-dired :ensure t
-  :disabled
+  :unless (eq system-type 'windows-nt)
   :hook
   (dired-mode . nerd-icons-dired-mode))
 
@@ -1875,7 +1889,7 @@ using this command."
   :config (nerd-icons-mode-line-global-mode t))
 
 (use-package nerd-icons-ibuffer
-  :disabled
+  ;; :disabled
   :ensure t
   :hook (ibuffer-mode . nerd-icons-ibuffer-mode))
 
@@ -2175,26 +2189,34 @@ using this command."
   :defer t
   :ensure nil
   :config
-  ;; On Windows, TRAMP's "ssh" method needs two adjustments:
+  ;; On Windows, TRAMP's "ssh" and "sshx" methods need two adjustments:
   ;; - init.el puts Git's usr/bin first in `exec-path', so "ssh" resolves
   ;;   to Git's ssh, which looks for keys in Emacs's HOME (%APPDATA%\.ssh)
   ;;   and fails host key verification / authentication. Use Windows
   ;;   OpenSSH explicitly.
   ;; - Emacs subprocesses on Windows have no pty, so OpenSSH must be told
   ;;   to allocate a remote tty (-t -t); otherwise the remote shell is
-  ;;   non-interactive and TRAMP waits forever for a prompt.
+  ;;   non-interactive and TRAMP waits forever for a prompt. The stock
+  ;;   sshx RemoteCommand quoting also prevents its login shell starting.
   (when (eq system-type 'windows-nt)
     (let* ((root (or (getenv "SystemRoot") (getenv "windir") "C:/Windows"))
-           (ssh (expand-file-name "System32/OpenSSH/ssh.exe" root))
-           (method (assoc "ssh" tramp-methods))
-           (program (and method (assoc 'tramp-login-program (cdr method))))
-           (args (and method (assoc 'tramp-login-args (cdr method)))))
-      (when (and program (file-exists-p ssh))
-        (setcar (cdr program) ssh))
-      (when args
-        (setcar (cdr args)
-                '(("-l" "%u") ("-p" "%p") ("%c") ("%w") ("-e" "none")
-                  ("-t" "-t") ("%h"))))))
+           (ssh (expand-file-name "System32/OpenSSH/ssh.exe" root)))
+      (dolist (name '("ssh" "sshx"))
+        (let* ((method (assoc name tramp-methods))
+               (program (and method (assoc 'tramp-login-program (cdr method))))
+               (args (and method (assoc 'tramp-login-args (cdr method)))))
+          (when (and program (file-exists-p ssh))
+            (setcar (cdr program) ssh))
+          (when args
+            (setcar (cdr args)
+                    '(("-l" "%u") ("-p" "%p") ("%c") ("%w") ("-e" "none")
+                      ("-t" "-t") ("%h"))))))))
+
+  (when (eq system-type 'windows-nt)
+    (let ((method (assoc "sshx" tramp-methods)))
+      (when (and method (not (assoc 'tramp-direct-async (cdr method))))
+        (setcdr method
+                (append (cdr method) '((tramp-direct-async ("-t" "-t"))))))))
 
   ;; (add-to-list 'tramp-remote-path 'tramp-own-remote-path)
 
@@ -2260,8 +2282,27 @@ using this command."
 
   ;; Tips to speed up connections
   (setq tramp-verbose 0)
-  (setq tramp-chunksize 2000)
+  (setq tramp-chunksize nil)
   (setq tramp-ssh-controlmaster-options nil)
+
+  (with-eval-after-load 'project-x
+    (advice-add 'project-x-try-local :around
+                (lambda (orig dir &rest args)
+                  (unless (file-remote-p dir) (apply orig dir args)))))
+  (with-eval-after-load 'project
+    (advice-add 'project-try-vc :around
+                (lambda (orig dir &rest args)
+                  (unless (file-remote-p dir) (apply orig dir args)))))
+
+  (setq backup-enable-predicate
+        (lambda (name)
+          (and (not (file-remote-p name))
+               (normal-backup-enable-predicate name))))
+
+  (connection-local-set-profiles
+   '(:application tramp :protocol "scp") 'remote-direct-async-process)
+  (connection-local-set-profiles
+   '(:application tramp :protocol "scpx") 'remote-direct-async-process)
 
   ;; Always use UTF-8 with Unix (LF) line endings for TRAMP files, regardless
   ;; of the local platform's default coding system.
@@ -2584,7 +2625,7 @@ using this command."
               ))
 
 
-(use-package treesit-auto
+(use-package treesit-auto :defer 1
   ;; :unless (eq system-type 'windows-nt)
   :ensure t
   :custom
