@@ -1481,14 +1481,11 @@ using this command."
   (consult-denote-mode 1))
 
 ;;; ECS
-(use-package eca :ensure t
-  :disabled
-  :commands (eca eca-workspaces eca-settings eca-open-global-config)
-  :config
-  (setq eca-chat-use-side-window nil)
-  (setq eca-chat-custom-agent "plan")
-  (setq eca-chat-custom-model "moonshot/kimi-k2.5")
+
+(use-package agent-shell
+  :ensure t
   )
+
 
 ;;; dape
 (use-package dape
