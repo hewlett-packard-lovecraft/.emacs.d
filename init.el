@@ -2306,9 +2306,14 @@ using this command."
                 (lambda (orig dir &rest args)
                   (unless (file-remote-p dir) (apply orig dir args)))))
   (with-eval-after-load 'project
+    ;; project.el VC root detection is cheap on rpc (1.3s uncached, cached after);
+    ;; keep it disabled on slow shell-TRAMP methods.
     (advice-add 'project-try-vc :around
                 (lambda (orig dir &rest args)
-                  (unless (file-remote-p dir) (apply orig dir args)))))
+                  (if (and (file-remote-p dir)
+                           (not (equal (file-remote-p dir 'method) "rpc")))
+                      nil
+                    (apply orig dir args)))))
 
   (setq backup-enable-predicate
         (lambda (name)
@@ -2335,17 +2340,23 @@ using this command."
 (use-package tramp-rpc
   :after tramp
   :ensure `,(unless (locate-library "tramp-rpc")
-              '(tramp-rpc :repo "https://github.com/ArthurHeymans/emacs-tramp-rpc"
+              '(tramp-rpc :host github
+                          :repo "https://github.com/ArthurHeymans/emacs-tramp-rpc"
                           :files ("lisp/*.el" :defaults)))
   :config
+  (defun my/tramp-rpc-deploy-dereference-binary (orig vec local-path &rest args)
+    (apply orig vec (file-truename local-path) args))
+  (with-eval-after-load 'tramp-rpc-deploy
+    (advice-add 'tramp-rpc-deploy--transfer-binary :around
+                #'my/tramp-rpc-deploy-dereference-binary))
   ;; Elpaca's Windows copies hide the source checkout from auto-detection.
   (setq tramp-rpc-deploy-source-directory
-        (expand-file-name "elpaca/sources/emacs-tramp-rpc" user-emacs-directory)
-        tramp-rpc-call-timeout 120)
+        (expand-file-name "elpaca/sources/emacs-tramp-rpc" user-emacs-directory))
   ;; Windows SSH clients cannot pass session file descriptors through a
   ;; ControlMaster.  The RPC server connection itself remains persistent.
   (when (eq system-type 'windows-nt)
-    (setq tramp-rpc-use-controlmaster nil
+    (setq tramp-rpc-call-timeout 120
+          tramp-rpc-use-controlmaster nil
           ;; Avoid extra `ssh -t -t' processes with local ConPTYs on Windows.
           tramp-rpc-use-direct-ssh-pty nil
           tramp-rpc-ssh-args
@@ -2359,7 +2370,11 @@ using this command."
         . "/home/hxia/.local/bin/tramp-rpc-server")))
     (connection-local-set-profiles
      '(:application tramp :protocol "rpc" :machine "wsl2")
-     'tramp-rpc-wsl2-manual-server)))
+     'tramp-rpc-wsl2-manual-server))
+  ;; Process delivery timers recurse deeply during bursts of many concurrent
+  ;; remote processes; default 1600 causes excessive-lisp-nesting hangs there.
+  (setq max-lisp-eval-depth 8000
+        max-specpdl-size 8000))
 
 ;; declare linux specific packages here
 
