@@ -2303,14 +2303,9 @@ using this command."
                 (lambda (orig dir &rest args)
                   (unless (file-remote-p dir) (apply orig dir args)))))
   (with-eval-after-load 'project
-    ;; project.el VC root detection is cheap on rpc (1.3s uncached, cached after);
-    ;; keep it disabled on slow shell-TRAMP methods.
     (advice-add 'project-try-vc :around
                 (lambda (orig dir &rest args)
-                  (if (and (file-remote-p dir)
-                           (not (equal (file-remote-p dir 'method) "rpc")))
-                      nil
-                    (apply orig dir args)))))
+                  (unless (file-remote-p dir) (apply orig dir args)))))
 
   (setq backup-enable-predicate
         (lambda (name)
